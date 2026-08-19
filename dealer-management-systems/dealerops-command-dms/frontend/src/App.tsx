@@ -31,7 +31,7 @@ type InvoiceView = { id: string; invoiceNumber: string; client: ClientProfile; r
 type ContractView = { id: string; leadId?: string | null; client: ClientProfile | null; car: CarProfile | null; sellingPriceCents: number; prepFeeCents?: number; additionalCostsText?: string | null; additionalCostsCents?: number; insuranceCompany?: string; registrationPlate?: string; contractDate: string; notes?: string; createdAt: string }
 type FinancingView = { id: string; car: CarProfile | null; client: ClientProfile | null; offerType: string; vehicleValueCents: number; downPaymentCents: number; residualValueCents?: number; residualPct?: number; durationMonths: number; interestRatePct: number; monthlyPaymentCents: number; createdAt: string }
 type Page = 'home' | 'service' | 'sales' | 'inventory' | 'calendar' | 'clients' | 'finance' | 'admin'
-type SalesAction = 'lead' | 'contract' | 'financing'
+type SalesAction = 'lead' | 'contract' | 'financing' | 'pipeline' | 'contracts'
 type JobItem = { key: number; itemType: string; artNr: string; name: string; quantity: string; unit: string; unitPriceCents: string; discountPct: string }
 
 const API = import.meta.env.VITE_API_BASE_URL ?? ''
@@ -97,7 +97,7 @@ function App() {
   const { t, i18n } = useTranslation()
   const { user, checking, onSessionExpired } = useAuth()
   const [page, setPage] = useState<Page>('home')
-  const [salesAction, setSalesAction] = useState<SalesAction | null>(null)
+  const [salesAction, setSalesAction] = useState<SalesAction>('pipeline')
   const [serviceView, setServiceView] = useState<'board' | 'create'>('board')
   const [carEditCarId, setCarEditCarId] = useState<string | null>(null)
   const [carEditStep, setCarEditStep] = useState<'data' | 'images'>('data')
@@ -203,7 +203,6 @@ function App() {
   const [invoiceSort, setInvoiceSort] = useState('newest')
   const [invoicePage, setInvoicePage] = useState(1)
   const [invoicePageSize, setInvoicePageSize] = useState(25)
-  const [salesRecordView, setSalesRecordView] = useState<'leads' | 'contracts'>('leads')
   const [salesRecordSearch, setSalesRecordSearch] = useState('')
   const [salesStatusFilter, setSalesStatusFilter] = useState('ALL')
   const [salesRecordSort, setSalesRecordSort] = useState('newest')
@@ -332,10 +331,10 @@ function App() {
   const visibleClients = pageItems(filteredDbClients, safeClientPage, clientPageSize)
   const safeInvoicePage = clampPage(invoicePage, filteredInvoices.length, invoicePageSize)
   const visibleInvoices = pageItems(filteredInvoices, safeInvoicePage, invoicePageSize)
-  const activeSalesRecords = salesRecordView === 'leads' ? filteredLeads : filteredContracts
+  const activeSalesRecords = salesAction === 'contracts' ? filteredContracts : filteredLeads
   const safeSalesRecordPage = clampPage(salesRecordPage, activeSalesRecords.length, salesRecordPageSize)
-  const visibleLeads = salesRecordView === 'leads' ? pageItems(filteredLeads, safeSalesRecordPage, salesRecordPageSize) : []
-  const visibleContracts = salesRecordView === 'contracts' ? pageItems(filteredContracts, safeSalesRecordPage, salesRecordPageSize) : []
+  const visibleLeads = salesAction === 'pipeline' ? pageItems(filteredLeads, safeSalesRecordPage, salesRecordPageSize) : []
+  const visibleContracts = salesAction === 'contracts' ? pageItems(filteredContracts, safeSalesRecordPage, salesRecordPageSize) : []
 
   const finMonthly = useMemo(() => {
     const vv = parseFloat(finValue) || 0; const dp = parseFloat(finDown) || 0
@@ -752,7 +751,7 @@ function App() {
         <SBtn id="clients" label={t('nav.clients')} />
         <SBtn id="finance" label={t('nav.finance')} />
       </aside>
-      <main className="content">
+      <main className={`content page-${page}`}>
         <header className="topbar">
           <h1>{t('app.title')}</h1>
           <div className="topbar-right">
@@ -804,35 +803,38 @@ function App() {
 
         {/* SERVICE */}
         {page === 'service' && (
-          <section>
-            <div className="section-toggle">
-              <button type="button" className={serviceView === 'board' ? 'active' : ''} onClick={() => setServiceView('board')}>{t('service.jobBoard')}</button>
-              <button type="button" className={serviceView === 'create' ? 'active' : ''} onClick={() => setServiceView('create')}>{t('service.createWorkshopJob')}</button>
+          <section className="workshop-workspace">
+            <div className="module-heading workshop-heading">
+              <div><h2>{t('nav.service')}</h2><p>{t('service.workspaceHint')}</p></div>
+              <div className="section-toggle" role="tablist" aria-label={t('nav.service')}>
+                <button type="button" role="tab" aria-selected={serviceView === 'board'} className={serviceView === 'board' ? 'active' : ''} onClick={() => setServiceView('board')}>{t('service.jobBoard')}</button>
+                <button type="button" role="tab" aria-selected={serviceView === 'create'} className={serviceView === 'create' ? 'active' : ''} onClick={() => setServiceView('create')}>{t('service.createWorkshopJob')}</button>
+              </div>
             </div>
               {serviceView === 'create' && (
-                <article className="card" style={{ marginBottom: '1rem' }}>
+                <article className="card workshop-create-card">
                   <h3>{t('service.createWorkshopJob')}</h3>
-                  <div className="form">
-                    <select value={jobClientId} onChange={e => setJobClientId(e.target.value)}><option value="">{t('common.client')}</option>{nonDealerClients.map(c => <option key={c.id} value={c.id}>{c.displayName}</option>)}</select>
-                    <select value={jobCarId} onChange={e => setJobCarId(e.target.value)}><option value="">{carsForJob.length ? t('service.carOption') : t('service.noCarsForClient')}</option>{carsForJob.map(c => <option key={c.id} value={c.id}>{c.make ? `${c.make} ` : ''}{c.model}{c.plate ? ` (${c.plate})` : ''}</option>)}</select>
-                    <input value={jobTitle} onChange={e => setJobTitle(e.target.value)} placeholder={t('service.jobTitlePh')} />
-                    <textarea value={jobDesc} onChange={e => setJobDesc(e.target.value)} placeholder={t('common.description')} rows={2} />
-                    <div className="items-section"><h4>{t('service.services')}</h4>
+                  <div className="form workshop-create-form">
+                    <label className="field-group"><span className="field-label">{t('service.customer')}</span><select value={jobClientId} onChange={e => setJobClientId(e.target.value)}><option value="">{t('common.client')}</option>{nonDealerClients.map(c => <option key={c.id} value={c.id}>{c.displayName}</option>)}</select></label>
+                    <label className="field-group"><span className="field-label">{t('service.vehicle')}</span><select value={jobCarId} onChange={e => setJobCarId(e.target.value)}><option value="">{carsForJob.length ? t('service.carOption') : t('service.noCarsForClient')}</option>{carsForJob.map(c => <option key={c.id} value={c.id}>{c.make ? `${c.make} ` : ''}{c.model}{c.plate ? ` (${c.plate})` : ''}</option>)}</select></label>
+                    <label className="field-group"><span className="field-label">{t('service.jobTitle')}</span><input value={jobTitle} onChange={e => setJobTitle(e.target.value)} placeholder={t('service.jobTitlePh')} /></label>
+                    <label className="field-group"><span className="field-label">{t('common.description')}</span><textarea value={jobDesc} onChange={e => setJobDesc(e.target.value)} placeholder={t('common.description')} rows={2} /></label>
+                    <div className="items-section field-span-full"><h4>{t('service.services')}</h4>
                       {jobItems.filter(i => i.itemType === 'SERVICE').map(it => (<div className="item-row" key={it.key}><input className="item-name" value={it.name} onChange={e => updateJobItem(it.key, 'name', e.target.value)} placeholder={t('common.itemName')} /><input className="item-qty" value={it.quantity} onChange={e => updateJobItem(it.key, 'quantity', e.target.value)} type="number" min="0" step="0.5" /><input className="item-unit" value={it.unit} onChange={e => updateJobItem(it.key, 'unit', e.target.value)} /><input className="item-price" value={it.unitPriceCents} onChange={e => updateJobItem(it.key, 'unitPriceCents', e.target.value)} type="number" min="0" step="0.01" placeholder={t('common.chf')} /><span className="item-total">{itemTotal(it).toFixed(2)}</span><button type="button" className="mini" onClick={() => removeJobItem(it.key)}>{t('common.minus')}</button></div>))}
                       <div className="add-item-row"><select onChange={e => { const c = WORKSHOP_CATALOG.filter(x => x.category === 'SERVICE').find(x => x.artNr === e.target.value); if (c) setJobItems(p => [...p, catalogToItem(c)]); e.target.value = '' }}><option value="">{t('service.addService')}</option>{WORKSHOP_CATALOG.filter(c => c.category === 'SERVICE').map(c => <option key={c.artNr} value={c.artNr}>{c.name} — CHF {(c.unitPriceCents / 100).toFixed(2)}</option>)}</select><button type="button" className="mini" onClick={() => setJobItems(p => [...p, { ...emptyItem(), itemType: 'SERVICE' }])}>{t('common.plusCustom')}</button></div>
                     </div>
-                    <div className="items-section"><h4>{t('service.parts')}</h4>
+                    <div className="items-section field-span-full"><h4>{t('service.parts')}</h4>
                       {jobItems.filter(i => i.itemType === 'PART').map(it => (<div className="item-row" key={it.key}><input className="item-name" value={it.name} onChange={e => updateJobItem(it.key, 'name', e.target.value)} placeholder={t('common.itemName')} /><input className="item-qty" value={it.quantity} onChange={e => updateJobItem(it.key, 'quantity', e.target.value)} type="number" min="0" step="0.5" /><input className="item-unit" value={it.unit} onChange={e => updateJobItem(it.key, 'unit', e.target.value)} /><input className="item-price" value={it.unitPriceCents} onChange={e => updateJobItem(it.key, 'unitPriceCents', e.target.value)} type="number" min="0" step="0.01" placeholder={t('common.chf')} /><span className="item-total">{itemTotal(it).toFixed(2)}</span><button type="button" className="mini" onClick={() => removeJobItem(it.key)}>{t('common.minus')}</button></div>))}
                       <div className="add-item-row"><select onChange={e => { const c = WORKSHOP_CATALOG.filter(x => x.category === 'PART').find(x => x.artNr === e.target.value); if (c) setJobItems(p => [...p, catalogToItem(c)]); e.target.value = '' }}><option value="">{t('service.addPart')}</option>{WORKSHOP_CATALOG.filter(c => c.category === 'PART').map(c => <option key={c.artNr} value={c.artNr}>{c.name} — CHF {(c.unitPriceCents / 100).toFixed(2)}</option>)}</select><button type="button" className="mini" onClick={() => setJobItems(p => [...p, { ...emptyItem(), itemType: 'PART' }])}>{t('common.plusCustom')}</button></div>
                     </div>
-                    {jobItems.length > 0 && <div style={{ textAlign: 'right', fontWeight: 600, marginTop: '.3rem' }}>{t('common.totalPrefix')} CHF {jobItems.reduce((s, i) => s + itemTotal(i), 0).toFixed(2)}<span className="vat-info" style={{ display: 'block' }}>{t('service.vatLine', { rate: (SWISS_VAT_RATE * 100).toFixed(1), total: (jobItems.reduce((s, i) => s + itemTotal(i), 0) * (1 + SWISS_VAT_RATE)).toFixed(2) })}</span></div>}
-                    <button type="button" onClick={createJob} disabled={loading}>{t('service.createJob')}</button>
+                    {jobItems.length > 0 && <div className="workshop-total field-span-full">{t('common.totalPrefix')} CHF {jobItems.reduce((s, i) => s + itemTotal(i), 0).toFixed(2)}<span className="vat-info">{t('service.vatLine', { rate: (SWISS_VAT_RATE * 100).toFixed(1), total: (jobItems.reduce((s, i) => s + itemTotal(i), 0) * (1 + SWISS_VAT_RATE)).toFixed(2) })}</span></div>}
+                    <button type="button" className="ui-button ui-button-primary workshop-submit" onClick={createJob} disabled={loading}>{t('service.createJob')}</button>
                   </div>
                 </article>
               )}
               {serviceView === 'create' && lastCreatedJobId && <div className="quick-action"><span>{t('service.jobCreatedOk')}</span><button type="button" onClick={() => createInvoiceFromJob(lastCreatedJobId)}>{t('service.createInvoice')}</button><button type="button" className="mini" onClick={() => setLastCreatedJobId(null)}>{t('common.dismiss')}</button></div>}
               {serviceView === 'board' && (
-              <article className="card"><h3>{t('service.jobBoardTitle', { n: jobs.length })}</h3>
+              <article className="card workshop-board-card"><h3>{t('service.jobBoardTitle', { n: jobs.length })}</h3>
                 <ListToolbar
                   query={jobSearch}
                   onQueryChange={value => { setJobSearch(value); setJobPage(1) }}
@@ -852,20 +854,24 @@ function App() {
                   onPageChange={setJobPage}
                   onPageSizeChange={size => { setJobPageSize(size); setJobPage(1) }}
                 >
-                  <select aria-label={t('list.status')} value={jobStatusFilter} onChange={e => { setJobStatusFilter(e.target.value); setJobPage(1) }}>
+                  <label className="record-filter-field"><span className="record-control-label">{t('list.status')}</span><select aria-label={t('list.status')} value={jobStatusFilter} onChange={e => { setJobStatusFilter(e.target.value); setJobPage(1) }}>
                     <option value="ACTIVE">{t('list.active')}</option>
                     <option value="ALL">{t('list.allStatuses')}</option>
                     {JOB_STATUSES.map(status => <option key={status} value={status}>{t(`status.${status}`)}</option>)}
-                  </select>
+                  </select></label>
                 </ListToolbar>
-                <ul className="list record-list">{visibleJobs.map(j => (<li key={j.id}>
-                  <div className="record-title-row"><strong>{j.title}</strong><span className="record-date">{new Date(j.createdAt).toLocaleString(i18n.language)}</span></div>
-                  <StatusBadge status={j.status} /><select className="inline-select" value={j.status} onChange={e => setJobStatus(j.id, e.target.value)}>{JOB_STATUSES.map(s => <option key={s} value={s}>{(t as (k: string) => string)(`status.${s}`)}</option>)}</select>
-                  {j.description && <><br /><span className="muted">{j.description}</span></>}<br />
-                  <span className="muted">{t('common.customerPrefix')} {j.client.displayName}{j.client.phone ? ` · ${j.client.phone}` : ''}</span><br />
-                  <span className="muted">{t('common.vehiclePrefix')} {j.car.make ? `${j.car.make} ` : ''}{j.car.model}{j.car.plate ? ` (${j.car.plate})` : ''}{j.car.vin ? ` · ${t('common.vin')} ${j.car.vin}` : ''}</span>
-                  {j.items.length > 0 && <><br /><span className="muted">{t('service.jobItemsTotal', { n: j.items.length, v: fmtChf(j.totalCents) })}</span></>}<br />
-                  <button type="button" className="mini" onClick={() => createInvoiceFromJob(j.id)}>{t('service.createInvoice')}</button>
+                <ul className="list record-list workshop-job-list">{visibleJobs.map(j => (<li key={j.id} className="workshop-job-card">
+                  <div className="workshop-job-header">
+                    <div><strong>{j.title}</strong><span className="record-date">{new Date(j.createdAt).toLocaleString(i18n.language)}</span></div>
+                    <div className="workshop-status-control"><span className="record-control-label">{t('list.status')}</span><div><StatusBadge status={j.status} /><select className="inline-select" aria-label={t('list.status')} value={j.status} onChange={e => setJobStatus(j.id, e.target.value)}>{JOB_STATUSES.map(s => <option key={s} value={s}>{(t as (k: string) => string)(`status.${s}`)}</option>)}</select></div></div>
+                  </div>
+                  {j.description && <p className="workshop-job-description">{j.description}</p>}
+                  <div className="workshop-job-meta">
+                    <div><span>{t('service.customer')}</span><strong>{j.client.displayName}</strong>{j.client.phone && <small>{j.client.phone}</small>}</div>
+                    <div><span>{t('service.vehicle')}</span><strong>{j.car.make ? `${j.car.make} ` : ''}{j.car.model}{j.car.plate ? ` (${j.car.plate})` : ''}</strong>{j.car.vin && <small>{t('common.vin')} {j.car.vin}</small>}</div>
+                    <div><span>{t('service.items')}</span><strong>{j.items.length > 0 ? t('service.jobItemsTotal', { n: j.items.length, v: fmtChf(j.totalCents) }) : t('common.none')}</strong></div>
+                  </div>
+                  <div className="workshop-job-actions"><button type="button" className="ui-button ui-button-secondary" onClick={() => createInvoiceFromJob(j.id)}>{t('service.createInvoice')}</button></div>
                 </li>))}{filteredJobs.length === 0 && <li className="empty-state">{t('service.noMatchingJobs')}</li>}</ul>
               </article>
               )}
@@ -911,17 +917,80 @@ function App() {
 
         {/* SALES */}
         {page === 'sales' && (
-          <section>
-              <div className="action-chooser">
-                <button type="button" className={`action-dept-lead${salesAction === 'lead' ? ' active' : ''}`} onClick={() => setSalesAction(salesAction === 'lead' ? null : 'lead')}>{t('sales.createLead')}</button>
-                <button type="button" className={`action-dept-contract${salesAction === 'contract' ? ' active' : ''}`} onClick={() => setSalesAction(salesAction === 'contract' ? null : 'contract')}>{t('sales.createContract')}</button>
-                <button type="button" className={`action-dept-finance${salesAction === 'financing' ? ' active' : ''}`} onClick={() => setSalesAction(salesAction === 'financing' ? null : 'financing')}>{t('sales.financing')}</button>
+          <section className="sales-workspace">
+              <div className="sales-module-heading">
+                <div><h2>{t('nav.sales')}</h2><p>{t('sales.singleMaskHint')}</p></div>
+                <div className="sales-module-nav" role="tablist" aria-label={t('sales.workspaceTitle')}>
+                  <button id="sales-tab-lead" type="button" role="tab" aria-selected={salesAction === 'lead'} aria-controls="sales-panel-lead" className={`ui-button ui-button-secondary sales-nav-tab${salesAction === 'lead' ? ' active' : ''}`} onClick={() => setSalesAction('lead')}>{t('sales.createLead')}</button>
+                  <button id="sales-tab-contract" type="button" role="tab" aria-selected={salesAction === 'contract'} aria-controls="sales-panel-contract" className={`ui-button ui-button-secondary sales-nav-tab${salesAction === 'contract' ? ' active' : ''}`} onClick={() => setSalesAction('contract')}>{t('sales.createContract')}</button>
+                  <button id="sales-tab-financing" type="button" role="tab" aria-selected={salesAction === 'financing'} aria-controls="sales-panel-financing" className={`ui-button ui-button-secondary sales-nav-tab${salesAction === 'financing' ? ' active' : ''}`} onClick={() => setSalesAction('financing')}>{t('sales.financeLeasing')}</button>
+                  <button id="sales-tab-pipeline" type="button" role="tab" aria-selected={salesAction === 'pipeline'} aria-controls="sales-panel-pipeline" className={`ui-button ui-button-secondary sales-nav-tab${salesAction === 'pipeline' ? ' active' : ''}`} onClick={() => { setSalesAction('pipeline'); setSalesRecordPage(1) }}>{t('sales.pipelineList')} ({leads.length})</button>
+                  <button id="sales-tab-contracts" type="button" role="tab" aria-selected={salesAction === 'contracts'} aria-controls="sales-panel-contracts" className={`ui-button ui-button-secondary sales-nav-tab${salesAction === 'contracts' ? ' active' : ''}`} onClick={() => { setSalesAction('contracts'); setSalesRecordPage(1) }}>{t('sales.contractsList', { n: contracts.length })}</button>
+                </div>
               </div>
 
-              {lastCreatedContractId && <div className="quick-action"><span>{t('sales.contractDone')}</span><button type="button" onClick={() => createInvoiceFromContract(lastCreatedContractId)}>{t('service.createInvoice')}</button><button type="button" className="mini" onClick={() => setLastCreatedContractId(null)}>{t('common.dismiss')}</button></div>}
+              {(salesAction === 'pipeline' || salesAction === 'contracts') && <article id={`sales-panel-${salesAction}`} role="tabpanel" aria-labelledby={`sales-tab-${salesAction}`} className="card sales-records-card sales-priority-card">
+                <div className="sales-records-heading">
+                  <div><h2>{salesAction === 'pipeline' ? `${t('sales.pipelineList')} (${leads.length})` : t('sales.contractsList', { n: contracts.length })}</h2><p>{salesAction === 'pipeline' ? t('sales.pipelineHint') : t('sales.contractsHint')}</p></div>
+                </div>
+                <ListToolbar
+                  query={salesRecordSearch}
+                  onQueryChange={value => { setSalesRecordSearch(value); setSalesRecordPage(1) }}
+                  searchPlaceholder={salesAction === 'pipeline' ? t('sales.searchLeads') : t('sales.searchContracts')}
+                  sortValue={salesRecordSort}
+                  onSortChange={value => { setSalesRecordSort(value); setSalesRecordPage(1) }}
+                  sortOptions={[
+                    { value: 'newest', label: t('list.newest') },
+                    { value: 'oldest', label: t('list.oldest') },
+                  ]}
+                  total={salesAction === 'pipeline' ? leads.length : contracts.length}
+                  filteredTotal={activeSalesRecords.length}
+                  page={safeSalesRecordPage}
+                  pageSize={salesRecordPageSize}
+                  onPageChange={setSalesRecordPage}
+                  onPageSizeChange={size => { setSalesRecordPageSize(size); setSalesRecordPage(1) }}
+                >
+                  {salesAction === 'pipeline' && (
+                    <select aria-label={t('list.status')} value={salesStatusFilter} onChange={e => { setSalesStatusFilter(e.target.value); setSalesRecordPage(1) }}>
+                      <option value="ALL">{t('list.allStatuses')}</option>
+                      {['NEW', 'CONTACTED', 'NEGOTIATION', 'WON', 'LOST'].map(status => <option key={status} value={status}>{t(`status.${status}`)}</option>)}
+                    </select>
+                  )}
+                </ListToolbar>
+                {salesAction === 'pipeline' ? (
+                  <ul className="list record-list">{visibleLeads.map(lead => <li key={lead.id}>
+                    <div className="record-title-row"><strong>{lead.client.displayName}</strong><span className="record-date">{new Date(lead.createdAt).toLocaleString(i18n.language)}</span></div>
+                    <StatusBadge status={lead.status} /> {lead.interestModel || lead.car ? ` · ${lead.interestModel ?? `${lead.car?.make ?? ''} ${lead.car?.model ?? ''}`.trim()}` : ''}
+                    {lead.leadSource && <><br /><span className="muted">{t('sales.sourceLabel')}: {lead.leadSource}</span></>}
+                    {lead.notes && <><br /><span className="muted">{lead.notes}</span></>}
+                  </li>)}{filteredLeads.length === 0 && <li className="empty-state">{t('sales.noMatchingLeads')}</li>}</ul>
+                ) : (
+                  <ul className="list record-list">{visibleContracts.map(contract => {
+                    const linkedInvoice = invoices.find(invoice => invoice.referenceType === 'SALES_CONTRACT' && invoice.referenceId === contract.id)
+                    const paid = linkedInvoice?.status === 'PAID'
+                    const dealStages: Array<{ label: string; state: 'ready' | 'review' | 'missing' }> = [
+                      { label: t('sales.stageIntake'), state: contract.client && contract.car ? 'ready' : 'missing' },
+                      { label: t('sales.stageTestDrive'), state: 'review' },
+                      { label: t('sales.stageQuote'), state: contract.sellingPriceCents > 0 ? 'ready' : 'missing' },
+                      { label: t('sales.stageContract'), state: 'ready' },
+                      { label: t('sales.stageHandover'), state: paid ? 'ready' : 'review' },
+                    ]
+                    return <li key={contract.id} className="deal-record">
+                      <DealStageBar label={t('sales.dealProgress')} stages={dealStages} />
+                      <div className="record-title-row"><strong>{contract.client?.displayName ?? t('common.none')}</strong><span className="record-date">{contract.contractDate}</span></div>
+                      <span>{contract.car ? `${contract.car.make ?? ''} ${contract.car.model}` : t('common.none')} · CHF {fmtChf(contractInvoiceTotalCents(contract))}</span><br />
+                      <span className="muted">{linkedInvoice ? <><StatusBadge status={linkedInvoice.status} /> · {linkedInvoice.invoiceNumber}</> : t('sales.invoiceMissing')}</span>
+                      <div className="deal-record-actions">
+                        {!linkedInvoice && <button type="button" className="mini primary-mini" onClick={() => createInvoiceFromContract(contract.id)}>{t('sales.createInvoiceNow')}</button>}
+                        <button type="button" className="mini" onClick={() => previewPdf(`/api/v1/sales/contracts/${contract.id}/pdf`)}>{t('sales.previewPdf')}</button>
+                      </div>
+                    </li>
+                  })}{filteredContracts.length === 0 && <li className="empty-state">{t('sales.noMatchingContracts')}</li>}</ul>
+                )}
+              </article>}
 
               {salesAction === 'lead' && (
-                <article className="card" style={{ marginBottom: '1rem' }}><h3>{t('sales.createLeadTitle')}</h3><p className="hint">{t('sales.leadHint')}</p>
+                <article id="sales-panel-lead" role="tabpanel" aria-labelledby="sales-tab-lead" className="card sales-single-panel"><h3>{t('sales.createLeadTitle')}</h3><p className="hint">{t('sales.leadHint')}</p>
                   <div className="form">
                     <label className="field-label">{t('common.client')}</label>
                     <div style={{ position: 'relative' }}><input value={leadSearch} onChange={e => searchClients(e.target.value)} placeholder={t('sales.searchClient')} />{leadSearchResults.length > 0 && <ul className="autocomplete-list">{leadSearchResults.map(c => <li key={c.id} onClick={() => selectLeadClient(c)}>{c.displayName}{c.email ? ` · ${c.email}` : ''}</li>)}</ul>}</div>
@@ -939,7 +1008,8 @@ function App() {
               )}
 
               {salesAction === 'contract' && (
-                <article className="card" style={{ marginBottom: '1rem' }}><h3>{t('sales.contractTitle')}</h3><p className="hint">{t('sales.contractHint')}</p>
+                <article id="sales-panel-contract" role="tabpanel" aria-labelledby="sales-tab-contract" className="card sales-single-panel"><h3>{t('sales.contractTitle')}</h3><p className="hint">{t('sales.contractHint')}</p>
+                  {lastCreatedContractId && <div className="quick-action"><span>{t('sales.contractDone')}</span><button type="button" className="ui-button ui-button-primary" onClick={() => createInvoiceFromContract(lastCreatedContractId)}>{t('service.createInvoice')}</button><button type="button" className="ui-button ui-button-secondary" onClick={() => setLastCreatedContractId(null)}>{t('common.dismiss')}</button></div>}
                   <div className="contract-builder">
                   <div className="form contract-form">
                     <label className="field-label">{t('common.customer')}</label>
@@ -997,7 +1067,7 @@ function App() {
               )}
 
               {salesAction === 'financing' && (
-                <article className="card" style={{ marginBottom: '1rem' }}><h3>{t('sales.finTitle')}</h3>
+                <article id="sales-panel-financing" role="tabpanel" aria-labelledby="sales-tab-financing" className="card sales-single-panel"><h3>{t('sales.finTitle')}</h3>
                   <div className="offer-toggle"><button type="button" className={finViewMode === 'new' ? 'active' : ''} onClick={() => setFinViewMode('new')}>{t('sales.newOffer')}</button><button type="button" className={finViewMode === 'existing' ? 'active' : ''} onClick={() => setFinViewMode('existing')}>{t('sales.existingOffers', { n: financingOffers.length })}</button></div>
                   {finViewMode === 'new' && (
                     <div className="fin-layout deal-desk">
@@ -1043,67 +1113,6 @@ function App() {
                   {finViewMode === 'existing' && (<ul className="list">{financingOffers.map(f => (<li key={f.id}><strong>{f.offerType === 'LEASING' ? t('sales.leasing') : t('sales.financing')}</strong> — {f.car ? `${f.car.make ?? ''} ${f.car.model}` : t('sales.finNoVehicle')} — CHF {fmtChf(f.monthlyPaymentCents)}{t('common.perMonth')}<br /><span className="muted">{t('sales.finSummary', { name: f.client?.displayName ?? t('common.none'), months: f.durationMonths, rate: f.interestRatePct })}</span><br /><span className="muted">{t('sales.finVehicleLine', { vv: fmtChf(f.vehicleValueCents), dp: fmtChf(f.downPaymentCents), residual: f.residualValueCents ? ` · ${t('sales.residualPh')}: CHF ${fmtChf(f.residualValueCents)}` : '' })}</span><button type="button" className="mini" onClick={() => previewPdf(`/api/v1/sales/financing/${f.id}/pdf`)}>{t('sales.previewPdf')}</button></li>))}{financingOffers.length === 0 && <li className="muted">{t('sales.noOffers')}</li>}</ul>)}
                 </article>
               )}
-
-              <article className="card sales-records-card">
-                <div className="section-toggle" role="tablist" aria-label={t('sales.records')}>
-                  <button type="button" role="tab" aria-selected={salesRecordView === 'leads'} className={salesRecordView === 'leads' ? 'active' : ''} onClick={() => { setSalesRecordView('leads'); setSalesRecordPage(1) }}>{t('sales.pipelineList')} ({leads.length})</button>
-                  <button type="button" role="tab" aria-selected={salesRecordView === 'contracts'} className={salesRecordView === 'contracts' ? 'active' : ''} onClick={() => { setSalesRecordView('contracts'); setSalesRecordPage(1) }}>{t('sales.contractsList', { n: contracts.length })}</button>
-                </div>
-                <ListToolbar
-                  query={salesRecordSearch}
-                  onQueryChange={value => { setSalesRecordSearch(value); setSalesRecordPage(1) }}
-                  searchPlaceholder={salesRecordView === 'leads' ? t('sales.searchLeads') : t('sales.searchContracts')}
-                  sortValue={salesRecordSort}
-                  onSortChange={value => { setSalesRecordSort(value); setSalesRecordPage(1) }}
-                  sortOptions={[
-                    { value: 'newest', label: t('list.newest') },
-                    { value: 'oldest', label: t('list.oldest') },
-                  ]}
-                  total={salesRecordView === 'leads' ? leads.length : contracts.length}
-                  filteredTotal={activeSalesRecords.length}
-                  page={safeSalesRecordPage}
-                  pageSize={salesRecordPageSize}
-                  onPageChange={setSalesRecordPage}
-                  onPageSizeChange={size => { setSalesRecordPageSize(size); setSalesRecordPage(1) }}
-                >
-                  {salesRecordView === 'leads' && (
-                    <select aria-label={t('list.status')} value={salesStatusFilter} onChange={e => { setSalesStatusFilter(e.target.value); setSalesRecordPage(1) }}>
-                      <option value="ALL">{t('list.allStatuses')}</option>
-                      {['NEW', 'CONTACTED', 'NEGOTIATION', 'WON', 'LOST'].map(status => <option key={status} value={status}>{t(`status.${status}`)}</option>)}
-                    </select>
-                  )}
-                </ListToolbar>
-                {salesRecordView === 'leads' ? (
-                  <ul className="list record-list">{visibleLeads.map(lead => <li key={lead.id}>
-                    <div className="record-title-row"><strong>{lead.client.displayName}</strong><span className="record-date">{new Date(lead.createdAt).toLocaleString(i18n.language)}</span></div>
-                    <StatusBadge status={lead.status} /> {lead.interestModel || lead.car ? ` · ${lead.interestModel ?? `${lead.car?.make ?? ''} ${lead.car?.model ?? ''}`.trim()}` : ''}
-                    {lead.leadSource && <><br /><span className="muted">{t('sales.sourceLabel')}: {lead.leadSource}</span></>}
-                    {lead.notes && <><br /><span className="muted">{lead.notes}</span></>}
-                  </li>)}{filteredLeads.length === 0 && <li className="empty-state">{t('sales.noMatchingLeads')}</li>}</ul>
-                ) : (
-                  <ul className="list record-list">{visibleContracts.map(contract => {
-                    const linkedInvoice = invoices.find(invoice => invoice.referenceType === 'SALES_CONTRACT' && invoice.referenceId === contract.id)
-                    const paid = linkedInvoice?.status === 'PAID'
-                    const dealStages: Array<{ label: string; state: 'ready' | 'review' | 'missing' }> = [
-                      { label: t('sales.stageIntake'), state: contract.client && contract.car ? 'ready' : 'missing' },
-                      { label: t('sales.stageTestDrive'), state: 'review' },
-                      { label: t('sales.stageQuote'), state: contract.sellingPriceCents > 0 ? 'ready' : 'missing' },
-                      { label: t('sales.stageContract'), state: 'ready' },
-                      { label: t('sales.stageHandover'), state: paid ? 'ready' : 'review' },
-                    ]
-                    return <li key={contract.id} className="deal-record">
-                      <DealStageBar label={t('sales.dealProgress')} stages={dealStages} />
-                      <div className="record-title-row"><strong>{contract.client?.displayName ?? t('common.none')}</strong><span className="record-date">{contract.contractDate}</span></div>
-                      <span>{contract.car ? `${contract.car.make ?? ''} ${contract.car.model}` : t('common.none')} · CHF {fmtChf(contractInvoiceTotalCents(contract))}</span><br />
-                      <span className="muted">{linkedInvoice ? <><StatusBadge status={linkedInvoice.status} /> · {linkedInvoice.invoiceNumber}</> : t('sales.invoiceMissing')}</span>
-                      <div className="deal-record-actions">
-                        {!linkedInvoice && <button type="button" className="mini primary-mini" onClick={() => createInvoiceFromContract(contract.id)}>{t('sales.createInvoiceNow')}</button>}
-                        <button type="button" className="mini" onClick={() => previewPdf(`/api/v1/sales/contracts/${contract.id}/pdf`)}>{t('sales.previewPdf')}</button>
-                      </div>
-                    </li>
-                  })}{filteredContracts.length === 0 && <li className="empty-state">{t('sales.noMatchingContracts')}</li>}</ul>
-                )}
-              </article>
 
           </section>
         )}

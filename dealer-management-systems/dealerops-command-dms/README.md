@@ -31,12 +31,15 @@ The named PostgreSQL volume preserves data between normal restarts. Run `docker 
 ## Main product improvements
 
 - Fixed the calendar one-day shift by treating appointment dates as local calendar dates instead of UTC timestamps.
+- Added interactive Day, Week, Month, and Year calendar views with appointment editing, confirmed deletion, visible mouse-drag controls, and overlap-safe event layout.
 - Added a dedicated inventory page and structured vehicle entry mask.
 - Added search, filters, sorting, result counts, and pagination to inventory and other high-volume modules.
 - Added transaction-safe sales completion: a vehicle is reserved when contracted and moves from dealer stock to the customer only after the sales invoice is paid.
 - Added startup reconciliation for historical paid sales invoices.
 - Added contract readiness checks, contextual five-stage deal progress, and one-click invoice creation for contracts without invoices.
 - Added a reviewable financing Deal Desk with editable values, payment estimates, and an internal margin summary.
+- Combined Lead, Create Contract, Finance/Leasing, Sales Pipeline, and Contracts into one five-tab Sales navigation that renders one task mask at a time.
+- Reworked Workshop alignment and job cards, constrained non-inventory workspaces on ultra-wide monitors, and standardized compact buttons.
 - Improved responsive alignment, compact navigation, theme-matched form controls, contrast, field grouping, and quick-clear actions.
 - Updated English, German, French, and Italian interface text.
 

@@ -4,15 +4,20 @@ Release date: 2026-08-19
 
 ## Outcome
 
-This iteration improves everyday use for dealership staff with limited system experience while preserving DealerOps as a module-based DMS. The most serious correctness issue—the calendar saving the day after the selected date—was fixed. Large record lists are now searchable, sortable, filterable, and paginated. Inventory has its own page and entry mask, and paid sales now transfer vehicles from dealer stock to the correct customer.
+This iteration improves everyday use for dealership staff with limited system experience while preserving DealerOps as a module-based DMS. The most serious correctness issue—the calendar saving the day after the selected date—was fixed. The calendar is now an interactive planning surface, Sales uses five mutually exclusive task masks, and the workshop layout is easier to scan. Large record lists are searchable, sortable, filterable, and paginated. Inventory has its own page and entry mask, and paid sales transfer vehicles from dealer stock to the correct customer.
 
 ## Changes delivered
 
-### Calendar date correctness
+### Calendar date correctness and appointment management
 
 - Introduced local-date utilities that serialize a selected day as `YYYY-MM-DD` without converting it through UTC.
 - Applied the same handling to calendar selection, appointment storage, and date display.
 - Verified that selecting 19 August produces `2026-08-19`, not 20 August.
+- Added Day, Week, Month, and Year calendar views with a visible, compact New Appointment action.
+- User-created appointments can be opened to edit every field, saved, or deleted through a confirmation dialog.
+- User-created appointments expose a visible mouse-drag handle and can be moved to another day or time in the Day, Week, and Month views.
+- Overlapping timed appointments are laid out in parallel columns instead of covering one another.
+- System-derived milestones such as contracts, invoices, leads, workshop jobs, and stock arrivals remain read-only so calendar actions cannot corrupt their source records.
 
 Root cause: date-only values were passing through UTC-oriented ISO conversion, which can move the displayed calendar day when the browser timezone is applied.
 
@@ -49,6 +54,9 @@ The current implementation processes fetched records in the client. This is a ma
 
 ### Sales usability
 
+- Replaced the split action-and-record layout with one five-item Sales navigation: Lead, Create Contract, Finance/Leasing, Sales Pipeline, and Contracts.
+- Only the selected Sales mask is rendered. Staff no longer need to scroll past a long form to find the pipeline or contract list.
+- Sales Pipeline is the default Sales view, keeping the next commercial action immediately visible.
 - Added a pre-contract readiness validator for customer completeness, stock availability, and valid pricing.
 - Missing required data uses a red state; complete checks use green; actions remain disabled until required conditions are met.
 - Added a contextual stage bar inside contract records: Intake, Test Drive, Quote, Contract, Handover.
@@ -62,6 +70,10 @@ The current implementation processes fetched records in the client. This is a ma
 - Improved form and filter alignment with a responsive 12-column grid approach.
 - Changed compact navigation into a horizontal module rail on narrow screens.
 - Improved typography, spacing, and label hierarchy for quick scanning.
+- Rebuilt the workshop board around aligned status controls and structured Customer, Vehicle, and Item panels.
+- Reworked workshop entry into a responsive 12-column form with compact add and submit controls.
+- Capped non-inventory workspaces on very wide monitors so forms and controls do not stretch across the entire display.
+- Standardized primary, secondary, destructive, and icon button treatments across Calendar, Sales, and Workshop.
 - Matched native dropdown colors to each theme and maintained readable contrast across all six themes.
 - Prevented page-level horizontal overflow in checked desktop and compact layouts.
 - Updated English, German, French, and Italian copy for the new controls and business states.
@@ -72,13 +84,13 @@ Review perspective: a car salesperson with little system experience, limited tim
 
 | Aspect | Score | Assessment |
 | --- | ---: | --- |
-| Overall fit | **7.9/10** | Useful and substantially easier to navigate; production-scale backend pagination and several operational workflows are still missing. |
+| Overall fit | **8.4/10** | Useful, coherent, and significantly easier to navigate; production-scale backend pagination and several operational workflows are still missing. |
 | Dealership usefulness | 8.2/10 | Core sales, stock, customer, workshop, calendar, invoice, and document areas are present. |
-| Information findability | 8.1/10 | Search, filters, sorting, counts, and pagination remove most record-hunting friction. |
-| Ease for occasional users | 7.7/10 | Clear modules, readiness feedback, grouped masks, and direct actions reduce training needs. |
+| Information findability | 8.6/10 | Search, filters, sorting, counts, pagination, and single-mask Sales navigation remove most record-hunting friction. |
+| Ease for occasional users | 8.3/10 | Clear modules, explicit calendar controls, grouped masks, and direct actions reduce training needs. |
 | Data integrity and feedback | 8.4/10 | Paid-sale ownership transfer and reconciliation close an important cross-module consistency gap. |
-| Visual hierarchy and contrast | 8.3/10 | Controls align better and remain legible across themes and viewport sizes. |
-| Feature discoverability | 7.8/10 | High-value actions are contextual and visible; further guided empty states would help first-time users. |
+| Visual hierarchy and contrast | 8.7/10 | Controls align consistently, wide-screen stretching is constrained, and themes retain readable contrast. |
+| Feature discoverability | 8.6/10 | Calendar management and all five Sales tasks are presented directly; further guided empty states would still help first-time users. |
 | Production-scale readiness | 6.8/10 | Client-side list processing, demo authentication, and bundle/dependency work remain. |
 
 Baseline before this iteration: **6.4/10**. The largest gains came from correct dates, record findability, dedicated inventory, consistent vehicle ownership, and clearer contract actions.
@@ -90,11 +102,13 @@ Baseline before this iteration: **6.4/10**. The largest gains came from correct 
 - Backend test suite completed with four tests and no failures.
 - Docker images built and the DealerOps database, API, and web containers started successfully.
 - Live browser checks covered the calendar date, inventory, contracts, desktop layout, compact layout, all six theme dropdown colors, and console errors.
+- Responsive checks covered Calendar and Workshop at narrow, normal desktop, and ultra-wide viewport sizes without page-level horizontal overflow.
 - The paid-invoice reconciler was observed moving a sold Porsche out of stock and assigning it to the correct customer in the seeded data.
 
 ## Known limitations and recommended next iterations
 
 - Move search, filtering, sorting, and pagination into backend endpoints for datasets around 1,500 records and above.
+- Persist user-created calendar appointments in the backend for shared, multi-user scheduling; the demo currently stores them in the browser.
 - Complete persistent workflows for OCR/VIN intake, trade-in appraisal, driving-license/test-drive records, document signatures, and handover checklists.
 - Add role-based authorization and replace demo credentials before production use.
 - Split the large frontend bundle; the current build reports a JavaScript chunk above Vite's 500 kB advisory threshold.
