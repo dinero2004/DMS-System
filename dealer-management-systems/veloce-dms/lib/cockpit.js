@@ -1,5 +1,6 @@
 const ACTIVE_LEAD_STATUSES = new Set(["NEW", "CONTACTED", "NEGOTIATION"]);
 const DEALER_STOCK_CLIENT_ID = "00000000-0000-0000-0000-000000000001";
+const SALE_VEHICLE_ROLES = new Set(["FOR_SALE_INVENTORY", "CONSIGNMENT"]);
 
 function asArray(value) {
   return Array.isArray(value) ? value : [];
@@ -19,7 +20,7 @@ function buildCockpitData(collections, syncedAt = new Date().toISOString()) {
   const contracts = asArray(collections.contracts);
   const financing = asArray(collections.financing);
 
-  const inventory = cars.filter((car) => car.vehicleRole === "FOR_SALE_INVENTORY");
+  const inventory = cars.filter((car) => SALE_VEHICLE_ROLES.has(car.vehicleRole));
   const activeLeads = leads.filter((lead) => ACTIVE_LEAD_STATUSES.has(lead.status));
   const workshopWip = jobs.filter((job) => job.status !== "DONE");
   const unpaidInvoices = invoices.filter((invoice) => invoice.status !== "PAID");
@@ -56,7 +57,9 @@ const CORE_ROUTE_RULES = [
   { pattern: /^\/auth\/(login|logout)$/, methods: new Set(["POST"]) },
   { pattern: /^\/auth\/me$/, methods: new Set(["GET"]) },
   { pattern: /^\/v1\/clients$/, methods: new Set(["GET", "POST"]) },
+  { pattern: /^\/v1\/clients\/[^/]+$/, methods: new Set(["PUT"]) },
   { pattern: /^\/v1\/cars$/, methods: new Set(["GET", "POST"]) },
+  { pattern: /^\/v1\/cars\/[^/]+$/, methods: new Set(["PUT"]) },
   { pattern: /^\/v1\/workshop\/jobs$/, methods: new Set(["GET", "POST"]) },
   { pattern: /^\/v1\/workshop\/jobs\/[^/]+\/status$/, methods: new Set(["POST"]) },
   { pattern: /^\/v1\/workshop\/jobs\/[^/]+\/items$/, methods: new Set(["POST"]) },
@@ -81,6 +84,7 @@ function isAllowedCoreRoute(corePath, method) {
 module.exports = {
   ACTIVE_LEAD_STATUSES,
   DEALER_STOCK_CLIENT_ID,
+  SALE_VEHICLE_ROLES,
   buildCockpitData,
   isAllowedCoreRoute
 };

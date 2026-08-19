@@ -1,5 +1,6 @@
 const http = require("node:http");
 const fs = require("node:fs");
+const crypto = require("node:crypto");
 const path = require("node:path");
 
 const { buildCockpitData, isAllowedCoreRoute } = require("./lib/cockpit");
@@ -8,6 +9,7 @@ const port = Number(process.env.PORT || 8080);
 const coreBaseUrl = String(process.env.DMS_BACKEND_URL || "http://dealerops-api:8080").replace(/\/$/, "");
 const requestTimeoutMs = Number(process.env.DMS_BACKEND_TIMEOUT_MS || 8000);
 const publicDir = path.join(__dirname, "public");
+const agendaFile = process.env.VELOCE_AGENDA_FILE || "/tmp/veloce-agenda.json";
 
 const contentTypes = {
   ".css": "text/css; charset=utf-8",
@@ -107,6 +109,84 @@ async function handleCockpit(request, response) {
   sendJson(response, buildCockpitData(Object.fromEntries(entries)));
 }
 
+async function loadCurrentUser(request) {
+  const headers = request.headers.cookie ? { Cookie: request.headers.cookie } : {};
+  const coreResponse = await fetchCore("/api/auth/me", { headers });
+  if (!coreResponse.ok) throw new CoreRequestError(coreResponse.status, "Sign in to use the agenda");
+  return coreResponse.json();
+}
+
+async function readAgendaStore() {
+  try {
+    const body = await fs.promises.readFile(agendaFile, "utf8");
+    const parsed = JSON.parse(body);
+    return Array.isArray(parsed.entries) ? parsed : { entries: [] };
+  } catch (error) {
+    if (error.code === "ENOENT") return { entries: [] };
+    throw error;
+  }
+}
+
+async function writeAgendaStore(store) {
+  await fs.promises.mkdir(path.dirname(agendaFile), { recursive: true });
+  await fs.promises.writeFile(agendaFile, JSON.stringify(store, null, 2));
+}
+
+function normalizeAgendaEntry(raw, username) {
+  const title = String(raw.title || "").trim();
+  const date = String(raw.date || "").trim();
+  if (!title) throw new CoreRequestError(400, "Agenda title is required");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new CoreRequestError(400, "Agenda date is required");
+  return {
+    id: crypto.randomUUID(),
+    username,
+    title,
+    date,
+    time: String(raw.time || "").trim(),
+    type: String(raw.type || "TASK").trim().toUpperCase(),
+    clientId: String(raw.clientId || "").trim() || null,
+    carId: String(raw.carId || "").trim() || null,
+    notes: String(raw.notes || "").trim(),
+    createdAt: new Date().toISOString()
+  };
+}
+
+async function handleAgenda(request, response, url) {
+  const user = await loadCurrentUser(request);
+  const username = String(user.username || user.name || "user");
+  const store = await readAgendaStore();
+  const method = String(request.method || "GET").toUpperCase();
+
+  if (url.pathname === "/api/agenda" && method === "GET") {
+    const entries = store.entries
+      .filter((entry) => entry.username === username)
+      .sort((a, b) => `${a.date} ${a.time || "99:99"}`.localeCompare(`${b.date} ${b.time || "99:99"}`));
+    sendJson(response, entries);
+    return;
+  }
+
+  if (url.pathname === "/api/agenda" && method === "POST") {
+    const raw = JSON.parse((await readBody(request)).toString("utf8") || "{}");
+    const entry = normalizeAgendaEntry(raw, username);
+    store.entries.push(entry);
+    await writeAgendaStore(store);
+    sendJson(response, entry, 201);
+    return;
+  }
+
+  const deleteMatch = url.pathname.match(/^\/api\/agenda\/([^/]+)$/);
+  if (deleteMatch && method === "DELETE") {
+    const id = decodeURIComponent(deleteMatch[1]);
+    const before = store.entries.length;
+    store.entries = store.entries.filter((entry) => !(entry.username === username && entry.id === id));
+    await writeAgendaStore(store);
+    sendJson(response, { id, status: before === store.entries.length ? "NOT_FOUND" : "DELETED" });
+    return;
+  }
+
+  sendJson(response, { error: "Method not allowed" }, 405);
+}
+
 async function proxyCore(request, response, url) {
   const corePath = url.pathname.slice("/api/core".length);
   const method = String(request.method || "GET").toUpperCase();
@@ -181,6 +261,10 @@ const server = http.createServer(async (request, response) => {
         return;
       }
       await handleCockpit(request, response);
+      return;
+    }
+    if (url.pathname === "/api/agenda" || url.pathname.startsWith("/api/agenda/")) {
+      await handleAgenda(request, response, url);
       return;
     }
     if (url.pathname.startsWith("/api/core/")) {

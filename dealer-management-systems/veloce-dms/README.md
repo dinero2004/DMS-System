@@ -8,6 +8,12 @@ The cockpit is now designed as a search-first workplace for less experienced dea
 
 ## Current workflows
 
+### Priority task workflow
+
+1. Open `Tasks` / `Aufgaben` to see work that needs action across agenda, workshop, sales, and finance.
+2. Review overdue appointments first, followed by repair orders in progress, sales negotiations, and posted invoices.
+3. Perform the next action directly from the queue, such as starting workshop work, advancing a lead, posting an invoice, or completing an agenda item.
+
 ### Search-first intake workflow
 
 1. Search before creating a record to reduce duplicate customers and vehicle mismatches.
@@ -15,13 +21,22 @@ The cockpit is now designed as a search-first workplace for less experienced dea
 3. Open the vehicle mask, add an appointment, start a sales lead, or create a workshop job from the result card.
 4. Use exact identifier ranking when a plate, VIN, Stammnummer, or type approval is known.
 
+### Customer and vehicle record workflow
+
+1. Use `Intake` / `Erfassen` for focused creation of customers, vehicles, leads, and repair orders.
+2. Use `Record checks` / `Datenprüfung` to compare customer-owned vehicles with vehicles for sale and identify missing mandatory data.
+3. Expand one customer row at a time to review linked vehicles without rendering every vehicle in the list.
+4. Create or edit vehicle records through the DealerOps API; owner validation prevents customer-owned or consignment vehicles without a customer.
+5. Filter inventory by dealer stock or consignment, choose the sort order, and page through larger lists.
+
 ### Agenda calendar workflow
 
 1. Open `Agenda` / `Kalender` from the navigation.
-2. Move month by month or jump back to today.
-3. Select a day and create a new appointment with that date prefilled.
-4. Link the appointment to a customer and optionally a vehicle.
-5. Mark agenda items as done when the front-desk task is finished.
+2. Switch between day, week, month, and year planning views.
+3. Move through the selected period or jump back to today.
+4. Select a day and create a new appointment with that date prefilled.
+5. Link the appointment to a customer and optionally a vehicle.
+6. Mark agenda items as done when the front-desk task is finished.
 
 ### Workshop-first workflow
 
@@ -57,6 +72,16 @@ The BFF exposes only an allowlisted subset of DealerOps routes. DealerOps owns a
 
 ## Run
 
+### Dependencies
+
+The recommended Docker workflow requires:
+
+- Git 2.x or newer.
+- Docker Desktop, or Docker Engine plus Docker Compose 2.20 or newer.
+- A current web browser.
+
+Docker supplies the service runtimes: Node.js 22 for Veloce, Java 21 and Maven 3.9.9 for DealerOps, and PostgreSQL 16. Native development requires Node.js 22+, JDK 21, Maven 3.9.x (or `backend/mvnw`), and PostgreSQL 16. See the repository [README](../../README.md) for installation checks and native start commands.
+
 From the repository root:
 
 ```bash
@@ -70,6 +95,8 @@ Open:
 - Cockpit: `http://localhost:15175`
 - Health: `http://localhost:15175/health`
 - DealerOps API for diagnostics: `http://localhost:18081`
+
+If port `18081` is already used by another DealerOps stack, start with `DEALEROPS_API_PORT=18082 docker compose up -d --build veloce-web` and use `http://localhost:18082` for API diagnostics. Veloce still uses the internal `dealerops-api:8080` address.
 
 Demo login:
 
@@ -115,6 +142,8 @@ npm test
 ```
 
 The tests cover KPI scoping and the DealerOps proxy allowlist. Production acceptance should also include DealerOps backend tests and end-to-end browser coverage for each role.
+
+The KPI test includes both dealer-owned retail stock and consignment vehicles. The allowlist test covers authenticated vehicle updates while continuing to reject broad or destructive proxy access.
 
 The latest UI pass was additionally checked with headless browser screenshots at desktop and mobile widths:
 

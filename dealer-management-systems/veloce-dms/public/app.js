@@ -4,9 +4,10 @@ const SALE_VEHICLE_ROLES = new Set(["FOR_SALE_INVENTORY", "CONSIGNMENT"]);
 const KW_TO_PS = 1.35962;
 
 const viewIds = [
-  "find",
   "dashboard",
+  "find",
   "frontdesk",
+  "vehiclecheck",
   "customers",
   "inventory",
   "agenda",
@@ -20,8 +21,9 @@ const copy = {
   en: {
     view: {
       find: "Find",
-      dashboard: "Today",
-      frontdesk: "Front desk",
+      dashboard: "Tasks",
+      frontdesk: "Intake",
+      vehiclecheck: "Record checks",
       customers: "Customers",
       inventory: "Inventory",
       agenda: "Agenda",
@@ -31,9 +33,10 @@ const copy = {
       finance: "Finance"
     },
     route: {
-      find: "Customer, car, plate",
-      dashboard: "Open tasks",
-      frontdesk: "Intake and agenda",
+      find: "Customers and vehicles",
+      dashboard: "Work requiring action",
+      frontdesk: "Create customer and vehicle",
+      vehiclecheck: "Vehicle and customer matching",
       customers: "People and vehicles",
       inventory: "Stock for sale",
       agenda: "Calendar per user",
@@ -57,20 +60,20 @@ const copy = {
       connecting: "Connecting Veloce Cockpit to DealerOps..."
     },
     search: {
-      placeholder: "Search plate, VIN, name, address...",
-      exactTitle: "Exact vehicle match",
+      placeholder: "Search customer, VIN, make or model...",
+      exactTitle: "Verified vehicle identifier",
       title: "Search command center",
       emptyTitle: "No result selected",
       emptyHint: "Try a different customer, address or vehicle identifier.",
-      exactHint: "Identifier match is ranked first.",
+      exactHint: "A VIN, Stammnummer or type-approval match is ranked first.",
       bestHint: "Best visible match · score {score}",
       subtitle: "{visible} shown from {total} ranked result{plural} for \"{query}\"",
-      startHint: "Type at least two characters, a plate, VIN, Stammnummer, name or address",
-      noResults: "No matching customer, vehicle or workflow. Try a plate, VIN, address, make, model or Stammnummer.",
+      startHint: "Type a customer name, VIN, make, model, phone number or Stammnummer",
+      noResults: "No matching customer, vehicle or workflow. Try a customer name, VIN, make, model or Stammnummer.",
       findTitle: "Find without guessing",
       findCopy: "Search first, then open the correct customer, vehicle or next workflow.",
       ruleTitle: "Search rule",
-      ruleCopy: "Exact plate, VIN, Stammnummer and type-approval matches appear before name matches. Result cards show owner, address and identifiers together.",
+      ruleCopy: "Customer names and vehicle descriptions are the primary way to find records. VIN, Stammnummer and type approval provide an exact technical match; registration plates remain a secondary reference.",
       all: "All",
       customers: "Customers",
       vehicles: "Vehicles",
@@ -127,22 +130,46 @@ const copy = {
     agenda: {
       title: "Agenda calendar",
       subtitle: "{count} upcoming {word}",
-      selectedTitle: "Selected day",
-      selectedCopy: "{count} {word} on {date}",
-      upcomingTitle: "Next seven days",
-      upcomingCopy: "{count} planned {word}",
-      pastTitle: "Past items",
-      pastCopy: "{count} older {word}",
+      day: "Day",
+      weekView: "Week",
+      month: "Month",
+      year: "Year",
+      dayCopy: "{count} {word} on {date}",
+      weekCopy: "{count} {word} from {start} to {end}",
+      yearCopy: "{count} {word} in {year}",
       noEntries: "No agenda entries for this selection.",
       noDayEntries: "No entries on this day.",
       new: "New appointment",
       today: "Today",
       previous: "Previous month",
       next: "Next month",
+      previousPeriod: "Previous period",
+      nextPeriod: "Next period",
+      openDay: "Open day",
+      openMonth: "Open month",
       allDay: "All day",
       done: "Done",
       more: "+{count} more",
       week: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    },
+    tasks: {
+      title: "Priority queue",
+      subtitle: "{shown} of {total} open tasks, ordered by urgency",
+      empty: "Nothing needs action right now.",
+      remaining: "{count} more tasks are available in their work areas.",
+      agenda: "Agenda",
+      workshop: "Workshop",
+      sales: "Sales",
+      finance: "Finance",
+      allDay: "All day",
+      done: "Done",
+      startWork: "Start work",
+      completeWork: "Complete",
+      contactLead: "Contact",
+      negotiate: "Negotiate",
+      markWon: "Mark won",
+      postInvoice: "Post invoice",
+      markPaid: "Mark paid"
     },
     frontdesk: {
       beforeTitle: "Before you create anything",
@@ -153,6 +180,53 @@ const copy = {
       newAppointment: "New appointment",
       todayAgenda: "Today's agenda",
       todayAgendaCopy: "{count} {word} for {user}"
+    },
+    records: {
+      title: "Vehicle/customer match check",
+      subtitle: "Review ownership and required vehicle data without crowding Intake.",
+      search: "Search customer, make, model or VIN...",
+      customerVehicles: "Customer vehicles",
+      inventoryVehicles: "Inventory vehicles",
+      customerTable: "Customer-owned vehicles",
+      inventoryTable: "Vehicles for sale",
+      found: "{count} records found",
+      vehicle: "Vehicle",
+      customer: "Customer",
+      identifiers: "Identifiers",
+      mileage: "Mileage",
+      role: "Role",
+      prices: "Prices",
+      missing: "Missing data",
+      work: "Work",
+      complete: "Complete",
+      open: "Open",
+      noRecords: "No vehicles match these filters."
+    },
+    workshop: {
+      title: "Workshop queue",
+      subtitle: "{shown} shown from {total} matching repair orders",
+      all: "All",
+      active: "Active",
+      open: "Open",
+      inProgress: "In progress",
+      completed: "Completed",
+      sort: "Sort",
+      workflowOrder: "Workflow priority",
+      customerOrder: "Customer name",
+      valueOrder: "Highest total",
+      repairOrder: "Repair order",
+      customerVehicle: "Customer / vehicle",
+      items: "Items",
+      total: "Total",
+      status: "Status",
+      nextAction: "Next action",
+      newJob: "New workshop job",
+      start: "Start work",
+      complete: "Complete job",
+      invoice: "Create invoice",
+      invoiced: "Invoice created",
+      billingNeeded: "Add a billable item in DealerOps",
+      empty: "No workshop jobs match this filter."
     },
     dialog: {
       cancel: "Cancel",
@@ -225,8 +299,9 @@ const copy = {
   de: {
     view: {
       find: "Suchen",
-      dashboard: "Heute",
-      frontdesk: "Empfang",
+      dashboard: "Aufgaben",
+      frontdesk: "Erfassen",
+      vehiclecheck: "Datenprüfung",
       customers: "Kunden",
       inventory: "Fahrzeuge",
       agenda: "Kalender",
@@ -236,9 +311,10 @@ const copy = {
       finance: "Finanzen"
     },
     route: {
-      find: "Kunde, Fahrzeug, Nummer",
-      dashboard: "Offene Aufgaben",
-      frontdesk: "Erfassen und planen",
+      find: "Kunden und Fahrzeuge",
+      dashboard: "Arbeit mit Handlungsbedarf",
+      frontdesk: "Kunden/Fahrzeuge erfassen",
+      vehiclecheck: "Fahrzeug- und Kundenzuordnung",
       customers: "Personen und Fahrzeuge",
       inventory: "Verkaufsbestand",
       agenda: "Kalender pro Benutzer",
@@ -262,20 +338,20 @@ const copy = {
       connecting: "Veloce Cockpit verbindet sich mit DealerOps..."
     },
     search: {
-      placeholder: "Schild, VIN, Name, Adresse suchen...",
-      exactTitle: "Exakter Fahrzeugtreffer",
+      placeholder: "Kunde, VIN, Marke oder Modell suchen...",
+      exactTitle: "Bestätigte Fahrzeugkennung",
       title: "Suchzentrale",
       emptyTitle: "Noch kein Treffer gewählt",
       emptyHint: "Versuche eine andere Adresse, Kundendaten oder Fahrzeugnummer.",
-      exactHint: "Treffer über eine Fahrzeugnummer steht zuerst.",
+      exactHint: "Ein Treffer über VIN, Stammnummer oder Typengenehmigung steht zuerst.",
       bestHint: "Bester sichtbarer Treffer · Wertung {score}",
       subtitle: "{visible} von {total} Treffer{plural} für \"{query}\"",
-      startHint: "Gib mindestens zwei Zeichen, Kontrollschild, VIN, Stammnummer, Name oder Adresse ein",
-      noResults: "Kein passender Kunde, kein Fahrzeug und kein Ablauf gefunden. Versuche Kontrollschild, VIN, Adresse, Marke, Modell oder Stammnummer.",
+      startHint: "Gib Kundenname, VIN, Marke, Modell, Telefonnummer oder Stammnummer ein",
+      noResults: "Kein passender Kunde, kein Fahrzeug und kein Ablauf gefunden. Versuche Kundenname, VIN, Marke, Modell oder Stammnummer.",
       findTitle: "Suchen ohne Raten",
       findCopy: "Zuerst suchen, danach den richtigen Kunden, das Fahrzeug oder den nächsten Ablauf öffnen.",
       ruleTitle: "Suchregel",
-      ruleCopy: "Exakte Treffer bei Kontrollschild, VIN, Stammnummer und Typengenehmigung erscheinen vor Namenstreffern. Die Karten zeigen Halter, Adresse und Kennungen zusammen.",
+      ruleCopy: "Kundenname und Fahrzeugbezeichnung stehen bei der Suche im Vordergrund. VIN, Stammnummer und Typengenehmigung liefern einen exakten technischen Treffer; das Kontrollschild bleibt eine ergänzende Referenz.",
       all: "Alle",
       customers: "Kunden",
       vehicles: "Fahrzeuge",
@@ -332,22 +408,46 @@ const copy = {
     agenda: {
       title: "Agenda-Kalender",
       subtitle: "{count} {word} geplant",
-      selectedTitle: "Gewählter Tag",
-      selectedCopy: "{count} {word} am {date}",
-      upcomingTitle: "Nächste sieben Tage",
-      upcomingCopy: "{count} {word} geplant",
-      pastTitle: "Vergangene Einträge",
-      pastCopy: "{count} ältere {word}",
+      day: "Tag",
+      weekView: "Woche",
+      month: "Monat",
+      year: "Jahr",
+      dayCopy: "{count} {word} am {date}",
+      weekCopy: "{count} {word} vom {start} bis {end}",
+      yearCopy: "{count} {word} im Jahr {year}",
       noEntries: "Keine Einträge für diese Auswahl.",
       noDayEntries: "Keine Einträge an diesem Tag.",
       new: "Neuer Termin",
       today: "Heute",
       previous: "Vorheriger Monat",
       next: "Nächster Monat",
+      previousPeriod: "Vorheriger Zeitraum",
+      nextPeriod: "Nächster Zeitraum",
+      openDay: "Tag öffnen",
+      openMonth: "Monat öffnen",
       allDay: "Ganzer Tag",
       done: "Erledigt",
       more: "+{count} weitere",
       week: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+    },
+    tasks: {
+      title: "Priorisierte Aufgaben",
+      subtitle: "{shown} von {total} offenen Aufgaben, nach Dringlichkeit sortiert",
+      empty: "Aktuell ist keine Aufgabe offen.",
+      remaining: "{count} weitere Aufgaben sind in den jeweiligen Arbeitsbereichen verfügbar.",
+      agenda: "Agenda",
+      workshop: "Werkstatt",
+      sales: "Verkauf",
+      finance: "Finanzen",
+      allDay: "Ganzer Tag",
+      done: "Erledigt",
+      startWork: "Arbeit starten",
+      completeWork: "Abschliessen",
+      contactLead: "Kontaktieren",
+      negotiate: "Verhandeln",
+      markWon: "Als gewonnen markieren",
+      postInvoice: "Rechnung buchen",
+      markPaid: "Als bezahlt markieren"
     },
     frontdesk: {
       beforeTitle: "Bevor du etwas erfasst",
@@ -358,6 +458,53 @@ const copy = {
       newAppointment: "Neuer Termin",
       todayAgenda: "Agenda heute",
       todayAgendaCopy: "{count} {word} für {user}"
+    },
+    records: {
+      title: "Fahrzeug-/Kundenzuordnung prüfen",
+      subtitle: "Halter- und Pflichtdaten prüfen, ohne die Erfassung zu überladen.",
+      search: "Kunde, Marke, Modell oder VIN suchen...",
+      customerVehicles: "Kundenfahrzeuge",
+      inventoryVehicles: "Bestandsfahrzeuge",
+      customerTable: "Fahrzeuge von Kunden",
+      inventoryTable: "Fahrzeuge im Verkauf",
+      found: "{count} Datensätze gefunden",
+      vehicle: "Fahrzeug",
+      customer: "Kunde",
+      identifiers: "Kennungen",
+      mileage: "Kilometer",
+      role: "Rolle",
+      prices: "Preise",
+      missing: "Fehlende Daten",
+      work: "Aktion",
+      complete: "Vollständig",
+      open: "Öffnen",
+      noRecords: "Keine Fahrzeuge entsprechen diesen Filtern."
+    },
+    workshop: {
+      title: "Werkstatt-Warteschlange",
+      subtitle: "{shown} von {total} passenden Reparaturaufträgen angezeigt",
+      all: "Alle",
+      active: "Aktiv",
+      open: "Offen",
+      inProgress: "In Arbeit",
+      completed: "Abgeschlossen",
+      sort: "Sortieren",
+      workflowOrder: "Ablaufpriorität",
+      customerOrder: "Kundenname",
+      valueOrder: "Höchster Betrag",
+      repairOrder: "Reparaturauftrag",
+      customerVehicle: "Kunde / Fahrzeug",
+      items: "Positionen",
+      total: "Total",
+      status: "Status",
+      nextAction: "Nächste Aktion",
+      newJob: "Neuer Werkstattauftrag",
+      start: "Arbeit starten",
+      complete: "Auftrag abschliessen",
+      invoice: "Rechnung erstellen",
+      invoiced: "Rechnung erstellt",
+      billingNeeded: "Verrechenbare Position in DealerOps ergänzen",
+      empty: "Keine Werkstattaufträge entsprechen diesem Filter."
     },
     dialog: {
       cancel: "Abbrechen",
@@ -483,7 +630,19 @@ const state = {
   searchScope: "all",
   language: loadLanguage(),
   selectedAgendaDate: todayIso(),
-  calendarMonth: todayIso().slice(0, 7)
+  calendarMonth: todayIso().slice(0, 7),
+  agendaView: "month",
+  customerExpandedId: null,
+  vehicleCheckScope: "customer",
+  vehicleCheckQuery: "",
+  vehicleCheckPage: 0,
+  customerPage: 0,
+  inventoryRoleFilter: "all",
+  inventorySort: "make",
+  inventoryPage: 0,
+  workshopStatusFilter: "active",
+  workshopSort: "status",
+  workshopPage: 0
 };
 
 const money = new Intl.NumberFormat("de-CH", {
@@ -582,6 +741,12 @@ function addMonths(monthValue, delta) {
   return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}`;
 }
 
+function startOfWeek(iso) {
+  const date = localDate(iso);
+  const mondayOffset = (date.getDay() + 6) % 7;
+  return addDays(date, -mondayOffset);
+}
+
 function formatMonth(monthValue) {
   const [year, month] = text(monthValue).split("-").map(Number);
   return new Intl.DateTimeFormat(currentLocale(), { month: "long", year: "numeric" }).format(new Date(year, month - 1, 1));
@@ -673,7 +838,7 @@ function carSearchValues(car, owner) {
 }
 
 function todayIso() {
-  return new Date().toISOString().slice(0, 10);
+  return isoDate(new Date());
 }
 
 function loadInventoryColumns() {
@@ -693,18 +858,23 @@ function saveInventoryColumns() {
 
 function chip(value) {
   const status = text(value).toUpperCase();
-  const tone = ["WON", "PAID", "DONE"].includes(status)
-    ? "blue"
+  const tone = ["WON", "PAID", "DONE", "READY", "COMPLETE"].includes(status)
+    ? ""
     : ["LOST", "OVERDUE"].includes(status)
       ? "red"
-      : ["NEGOTIATION", "POSTED", "IN_PROGRESS"].includes(status)
+      : ["NEW", "OPEN", "DRAFT", "CONTACTED", "NEGOTIATION", "POSTED", "IN_PROGRESS"].includes(status)
         ? "amber"
-        : "";
+        : "blue";
   return `<span class="chip ${tone}">${escapeHtml(status.replaceAll("_", " "))}</span>`;
 }
 
 function roleChip(role) {
   return `<span class="chip ${roleTone(role)}">${escapeHtml(roleLabel(role))}</span>`;
+}
+
+function dataQualityChips(missing) {
+  if (!missing.length) return `<span class="chip">${escapeHtml(t("records.complete"))}</span>`;
+  return missing.map((item) => `<span class="chip amber">${escapeHtml(item)}</span>`).join(" ");
 }
 
 function customerName(client) {
@@ -913,67 +1083,107 @@ function panelHeader(title, subtitle, action = "") {
   `;
 }
 
+function buildDashboardTasks() {
+  const today = todayIso();
+  const clients = new Map(state.data.clients.map((client) => [client.id, client]));
+  const cars = new Map(state.data.cars.map((car) => [car.id, car]));
+  const tasks = [];
+
+  for (const entry of state.agenda.filter((item) => item.date <= today)) {
+    const client = clients.get(entry.clientId);
+    const car = cars.get(entry.carId);
+    tasks.push({
+      priority: entry.date < today ? 0 : 1,
+      kind: t("tasks.agenda"),
+      title: entry.title,
+      detail: [formatAgendaDate(entry.date), entry.time || t("tasks.allDay"), client ? customerName(client) : "", car ? carName(car) : ""].filter(Boolean).join(" · "),
+      status: entry.date < today ? "OVERDUE" : entry.type || "AGENDA",
+      action: actionButton(t("tasks.done"), "delete-agenda", { id: entry.id }, true)
+    });
+  }
+
+  for (const job of state.data.jobs.filter((item) => item.status !== "DONE")) {
+    const next = { OPEN: "IN_PROGRESS", IN_PROGRESS: "DONE" }[job.status];
+    tasks.push({
+      priority: job.status === "IN_PROGRESS" ? 1 : 3,
+      kind: t("tasks.workshop"),
+      title: job.title,
+      detail: [customerName(job.client), carName(job.car)].join(" · "),
+      status: job.status,
+      action: next ? actionButton(next === "IN_PROGRESS" ? t("tasks.startWork") : t("tasks.completeWork"), "job-status", { id: job.id, status: next }) : ""
+    });
+  }
+
+  for (const lead of state.data.leads.filter((item) => !["WON", "LOST"].includes(item.status))) {
+    const next = { NEW: "CONTACTED", CONTACTED: "NEGOTIATION", NEGOTIATION: "WON" }[lead.status];
+    const nextLabel = { CONTACTED: t("tasks.contactLead"), NEGOTIATION: t("tasks.negotiate"), WON: t("tasks.markWon") }[next];
+    tasks.push({
+      priority: lead.status === "NEGOTIATION" ? 2 : lead.status === "CONTACTED" ? 4 : 5,
+      kind: t("tasks.sales"),
+      title: customerName(lead.client),
+      detail: lead.interestModel || carName(lead.car),
+      status: lead.status,
+      action: next ? actionButton(nextLabel, "lead-status", { id: lead.id, status: next }) : ""
+    });
+  }
+
+  for (const invoice of state.data.invoices.filter((item) => item.status !== "PAID")) {
+    const next = { DRAFT: "POSTED", POSTED: "PAID" }[invoice.status];
+    tasks.push({
+      priority: invoice.status === "POSTED" ? 2 : 5,
+      kind: t("tasks.finance"),
+      title: `${invoice.invoiceNumber} · ${formatMoney(invoice.amountCents)}`,
+      detail: [customerName(invoice.client), invoice.referenceType].filter(Boolean).join(" · "),
+      status: invoice.status,
+      action: next ? actionButton(next === "POSTED" ? t("tasks.postInvoice") : t("tasks.markPaid"), "invoice-status", { id: invoice.id, status: next }) : ""
+    });
+  }
+
+  return tasks.sort((a, b) => a.priority - b.priority || a.kind.localeCompare(b.kind) || a.title.localeCompare(b.title));
+}
+
+function renderDashboardTask(task) {
+  return `
+    <article class="task-row">
+      <div class="task-copy">
+        <span class="task-kind">${escapeHtml(task.kind)}</span>
+        <strong>${escapeHtml(task.title)}</strong>
+        <small>${escapeHtml(task.detail)}</small>
+      </div>
+      <div class="task-controls">${chip(task.status)}${task.action}</div>
+    </article>
+  `;
+}
+
 function renderDashboard() {
-  const { summary, jobs, leads, invoices } = state.data;
-  const workshop = jobs.filter((job) => job.status !== "DONE").slice(0, 5);
-  const sales = leads.filter((lead) => !["WON", "LOST"].includes(lead.status)).slice(0, 5);
-  const finance = invoices.filter((invoice) => invoice.status !== "PAID").slice(0, 4);
+  const tasks = buildDashboardTasks();
+  const visible = tasks.slice(0, 10);
+  const counts = tasks.reduce((result, task) => {
+    result[task.kind] = (result[task.kind] || 0) + 1;
+    return result;
+  }, {});
 
   return `
-    <section class="metric-grid">
-      ${metric("Retail stock", summary.inventoryVehicles, formatMoney(summary.inventoryValueCents))}
-      ${metric("Active opportunities", summary.activeLeads, "Won and lost excluded")}
-      ${metric("Workshop WIP", summary.workshopWip, "Open and in progress")}
-      ${metric("Unpaid invoices", summary.unpaidInvoices, formatMoney(summary.unpaidInvoiceValueCents))}
-    </section>
-    <section class="workflow-strip">
-      <button type="button" data-action="view" data-view="find"><strong>Find</strong><span>Customer, vehicle, plate, VIN or address</span></button>
-      <button type="button" data-action="view" data-view="frontdesk"><strong>Start</strong><span>Create customer, vehicle or appointment</span></button>
-      <button type="button" data-action="view" data-view="inventory"><strong>Sell</strong><span>Dealer stock and consignment vehicles</span></button>
-      <button type="button" data-action="view" data-view="agenda"><strong>Plan</strong><span>Personal agenda for front desk work</span></button>
-    </section>
-    <section class="grid-two">
-      <article class="panel">
-        ${panelHeader("Workshop attention", `${workshop.length} current jobs`, actionButton("Open workshop", "view", { view: "workshop" }, true))}
-        <div class="list">
-          ${workshop.length ? workshop.map((job) => `
-            <div class="list-row">
-              <div><strong>${escapeHtml(job.title)}</strong><span>${escapeHtml(customerName(job.client))} · ${escapeHtml(carName(job.car))}</span></div>
-              ${chip(job.status)}
-            </div>
-          `).join("") : empty("No workshop jobs need attention.")}
+    <section class="panel task-board">
+      ${panelHeader(t("tasks.title"), t("tasks.subtitle", { shown: visible.length, total: tasks.length }))}
+      ${tasks.length ? `
+        <div class="task-summary">
+          ${[t("tasks.agenda"), t("tasks.workshop"), t("tasks.sales"), t("tasks.finance")]
+            .filter((kind) => counts[kind])
+            .map((kind) => `<span><b>${escapeHtml(counts[kind])}</b>${escapeHtml(kind)}</span>`)
+            .join("")}
         </div>
-      </article>
-      <article class="panel">
-        ${panelHeader("Sales follow-up", `${sales.length} active leads`, actionButton("Open sales", "view", { view: "sales" }, true))}
-        <div class="list">
-          ${sales.length ? sales.map((lead) => `
-            <div class="list-row">
-              <div><strong>${escapeHtml(customerName(lead.client))}</strong><span>${escapeHtml(lead.interestModel || carName(lead.car))}</span></div>
-              ${chip(lead.status)}
-            </div>
-          `).join("") : empty("No active sales follow-ups.")}
-        </div>
-      </article>
+        <div class="task-list">${visible.map(renderDashboardTask).join("")}</div>
+        ${tasks.length > visible.length ? `<p class="task-more">${escapeHtml(t("tasks.remaining", { count: tasks.length - visible.length }))}</p>` : ""}
+      ` : empty(t("tasks.empty"))}
     </section>
-    <article class="panel">
-      ${panelHeader("Finance exceptions", "Invoices still requiring action")}
-      <div class="list compact-list">
-        ${finance.length ? finance.map((invoice) => `
-          <div class="list-row">
-            <div><strong>${escapeHtml(invoice.invoiceNumber)}</strong><span>${escapeHtml(customerName(invoice.client))} · ${escapeHtml(invoice.referenceType)}</span></div>
-            <div class="row-end"><strong>${formatMoney(invoice.amountCents)}</strong>${chip(invoice.status)}</div>
-          </div>
-        `).join("") : empty("No finance exceptions.")}
-      </div>
-    </article>
   `;
 }
 
 function scoreCustomerResult(client, info, grouped) {
   const vehicles = grouped.get(client.id) || [];
   const hits = topHits([
-    scoreField(info, customerName(client), "Customer name", 90),
+    scoreField(info, customerName(client), "Customer name", 110),
     scoreField(info, client.firstName, "First name", 50),
     scoreField(info, client.lastName, "Last name", 55),
     scoreField(info, client.phone, "Phone", 70),
@@ -982,10 +1192,10 @@ function scoreCustomerResult(client, info, grouped) {
     scoreField(info, client.zipCode, "Postcode", 60),
     scoreField(info, client.city, "City", 55),
     ...vehicles.flatMap((car) => [
-      scoreField(info, carName(car), "Linked vehicle", 38),
-      scoreField(info, car.plate, "Linked plate", 52),
-      scoreField(info, car.vin, "Linked VIN", 45),
-      scoreField(info, car.stammnummer, "Linked Stammnummer", 45)
+      scoreField(info, carName(car), "Linked vehicle", 60),
+      scoreField(info, car.plate, "Linked plate", 24),
+      scoreField(info, car.vin, "Linked VIN", 52),
+      scoreField(info, car.stammnummer, "Linked Stammnummer", 48)
     ])
   ]);
   if (!hits.length) return null;
@@ -1003,24 +1213,24 @@ function scoreCustomerResult(client, info, grouped) {
 function scoreVehicleResult(car, info, clients) {
   const owner = clients.get(car.clientId);
   const hits = topHits([
-    scoreField(info, car.plate, "Plate", 120),
-    scoreField(info, car.vin, "VIN", 115),
+    scoreField(info, car.plate, "Plate", 38),
+    scoreField(info, car.vin, "VIN", 120),
     scoreField(info, car.stammnummer, "Stammnummer", 105),
     scoreField(info, car.typeApproval, "Type approval", 95),
-    scoreField(info, carName(car), "Vehicle", 86),
-    scoreField(info, car.make, "Make", 62),
-    scoreField(info, car.model, "Model", 68),
+    scoreField(info, carName(car), "Vehicle", 105),
+    scoreField(info, car.make, "Make", 78),
+    scoreField(info, car.model, "Model", 88),
     scoreField(info, car.color, "Color", 38),
     scoreField(info, car.fuelType, "Fuel", 32),
     scoreField(info, roleLabel(car.vehicleRole), "Role", 30),
-    scoreField(info, customerName(owner), "Owner", 82),
+    scoreField(info, customerName(owner), "Owner", 98),
     scoreField(info, owner?.addressLine, "Owner address", 58),
     scoreField(info, owner?.zipCode, "Owner postcode", 48),
     scoreField(info, owner?.city, "Owner city", 45)
   ]);
   if (!hits.length) return null;
   const exactIdentifier = hits.some((hit) =>
-    ["Plate", "VIN", "Stammnummer", "Type approval"].includes(hit.label) && hit.strength === "exact"
+    ["VIN", "Stammnummer", "Type approval"].includes(hit.label) && hit.strength === "exact"
   );
   return {
     type: "vehicle",
@@ -1054,7 +1264,6 @@ function searchCommands() {
   return [
     { id: "new-vehicle", title: t("search.newVehicle"), description: t("search.newVehicleDesc"), keywords: ["new car", "add vehicle", "inventory", "fahrzeug", "neues fahrzeug"], action: "open-vehicle" },
     { id: "new-customer", title: t("search.newCustomer"), description: t("search.newCustomerDesc"), keywords: ["new client", "kunde", "person", "neuer kunde"], action: "open-dialog", data: { dialog: "customer" } },
-    { id: "new-appointment", title: t("search.newAppointment"), description: t("search.newAppointmentDesc"), keywords: ["calendar", "agenda", "meeting", "termin", "kalender"], action: "open-dialog", data: { dialog: "agenda" } },
     { id: "workshop", title: t("search.workshopAction"), description: t("search.workshopDesc"), keywords: ["service", "repair", "job", "werkstatt", "reparatur"], action: "view", data: { view: "workshop" } },
     { id: "sales", title: t("search.salesAction"), description: t("search.salesDesc"), keywords: ["offer", "lead", "sell", "verkauf", "angebot"], action: "view", data: { view: "sales" } },
     { id: "finance", title: t("search.financeAction"), description: t("search.financeDesc"), keywords: ["invoice", "bill", "rechnung", "payment", "zahlung"], action: "view", data: { view: "finance" } }
@@ -1129,7 +1338,6 @@ function duplicateWarnings(result) {
   });
   return [
     similar.length ? t("search.similarVehicle", { count: similar.length }) : "",
-    !result.car.plate ? t("search.missingPlate") : "",
     !result.car.vin ? t("search.missingVin") : ""
   ].filter(Boolean);
 }
@@ -1199,12 +1407,11 @@ function renderCustomerResult(result) {
       <div class="identity-panel">
         <strong>${escapeHtml(t("search.linkedVehicles"))}</strong>
         <div class="linked-strip">
-          ${vehicles.length ? vehicles.slice(0, 4).map((car) => `<span>${highlight(carName(car))} · ${highlight(car.plate || car.vin || t("search.noIdentifier"))}</span>`).join("") : `<span>${escapeHtml(t("search.noVehicles"))}</span>`}
+          ${vehicles.length ? vehicles.slice(0, 4).map((car) => `<span>${highlight(carName(car))} · ${highlight(car.vin || car.stammnummer || car.plate || t("search.noIdentifier"))}</span>`).join("") : `<span>${escapeHtml(t("search.noVehicles"))}</span>`}
         </div>
       </div>
       <div class="actions">
         ${actionButton(t("search.addVehicle"), "open-vehicle", { client: client.id }, true)}
-        ${actionButton(t("search.appointment"), "open-context-dialog", { dialog: "agenda", client: client.id }, true)}
         ${actionButton(t("search.openCustomer"), "view-with-query", { view: "customers", query: customerName(client) })}
       </div>
     </article>
@@ -1230,9 +1437,9 @@ function renderVehicleResult(result) {
       <div class="identity-panel">
         <strong>${escapeHtml(t("search.identifiers"))}</strong>
         <div class="record-grid compact">
-          ${recordField(t("search.plate"), highlight(car.plate || "—"))}
           ${recordField(t("search.vin"), highlight(car.vin || "—"))}
           ${recordField(t("search.stamm"), highlight(car.stammnummer || "—"))}
+          ${recordField(t("search.plate"), highlight(car.plate || "—"))}
           ${recordField(t("dialog.typeApproval"), highlight(car.typeApproval || t("search.noTypeApproval")))}
           ${recordField(t("search.technical"), `${formatPower(car)} · ${car.sellingPriceCents ? formatMoney(car.sellingPriceCents) : escapeHtml(t("search.noSellingPrice"))}`)}
         </div>
@@ -1242,7 +1449,6 @@ function renderVehicleResult(result) {
         ${isSaleVehicle(car)
           ? actionButton(t("search.salesLead"), "open-context-dialog", { dialog: "lead", client: owner?.id || "", car: car.id }, true)
           : actionButton(t("search.workshopJob"), "open-context-dialog", { dialog: "job", client: owner?.id || "", car: car.id }, true)}
-        ${actionButton(t("search.appointment"), "open-context-dialog", { dialog: "agenda", client: owner?.id || "", car: car.id }, true)}
       </div>
     </article>
   `;
@@ -1295,7 +1501,9 @@ function renderGlobalSearchResults() {
 
 function renderFind() {
   if (state.query.trim()) return renderGlobalSearchResults();
-  const examples = ["ZH801003", "Muller Bern", "Golf BE 801002", "CH-700036", "new appointment", "workshop"];
+  const examples = state.language === "de"
+    ? ["Müller Bern", "Audi A4", "10000000000000216", "CH-700036", "Werkstatt"]
+    : ["Muller Bern", "Audi A4", "10000000000000216", "CH-700036", "workshop"];
   return `
     <section class="panel find-panel">
       ${panelHeader(t("search.findTitle"), t("search.findCopy"))}
@@ -1378,12 +1586,40 @@ function renderColumnPicker() {
   `;
 }
 
+function renderPagination(page, total, pageSize, kind) {
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  if (pages <= 1) return "";
+  const first = page * pageSize + 1;
+  const last = Math.min(total, (page + 1) * pageSize);
+  const range = state.language === "de" ? `${first}–${last} von ${total}` : `${first}–${last} of ${total}`;
+  return `
+    <div class="table-pagination">
+      <span>${escapeHtml(range)}</span>
+      <div>
+        <button class="button secondary" type="button" data-action="table-page" data-kind="${escapeHtml(kind)}" data-direction="-1" ${page === 0 ? "disabled" : ""} aria-label="${escapeHtml(state.language === "de" ? "Vorherige Seite" : "Previous page")}">‹</button>
+        <strong>${escapeHtml(`${page + 1} / ${pages}`)}</strong>
+        <button class="button secondary" type="button" data-action="table-page" data-kind="${escapeHtml(kind)}" data-direction="1" ${page >= pages - 1 ? "disabled" : ""} aria-label="${escapeHtml(state.language === "de" ? "Nächste Seite" : "Next page")}">›</button>
+      </div>
+    </div>`;
+}
+
 function renderVehicles() {
   const clients = new Map(state.data.clients.map((client) => [client.id, client]));
   const info = searchInfo();
-  const cars = state.data.cars
+  const sorters = {
+    make: (a, b) => `${a.make || ""} ${a.model || ""}`.localeCompare(`${b.make || ""} ${b.model || ""}`, currentLocale()),
+    newest: (a, b) => Number(b.modelYear || 0) - Number(a.modelYear || 0),
+    "price-asc": (a, b) => Number(a.sellingPriceCents || 0) - Number(b.sellingPriceCents || 0),
+    "price-desc": (a, b) => Number(b.sellingPriceCents || 0) - Number(a.sellingPriceCents || 0)
+  };
+  const filteredCars = state.data.cars
     .filter(isSaleVehicle)
-    .filter((car) => matchesQuery(carSearchValues(car, clients.get(car.clientId))));
+    .filter((car) => state.inventoryRoleFilter === "all" || car.vehicleRole === state.inventoryRoleFilter)
+    .filter((car) => matchesQuery(carSearchValues(car, clients.get(car.clientId))))
+    .sort(sorters[state.inventorySort] || sorters.make);
+  const pageSize = 15;
+  const page = Math.min(state.inventoryPage, Math.max(0, Math.ceil(filteredCars.length / pageSize) - 1));
+  const cars = filteredCars.slice(page * pageSize, (page + 1) * pageSize);
   const actions = `
     <div class="header-actions">
       ${actionButton(t("search.newVehicle"), "open-vehicle", {}, false)}
@@ -1392,60 +1628,146 @@ function renderVehicles() {
   `;
   return `
     <section class="panel">
-      ${panelHeader("Inventory for sale", `${cars.length} dealer-stock or consignment vehicles`, actions)}
+      ${panelHeader(state.language === "de" ? "Verkaufsbestand" : "Inventory for sale", state.language === "de" ? `${filteredCars.length} Eigenbestands- oder Kundenauftragsfahrzeuge` : `${filteredCars.length} dealer-stock or consignment vehicles`, actions)}
+      <div class="table-toolbar inventory-toolbar">
+        <div class="segmented-control" role="group" aria-label="${escapeHtml(state.language === "de" ? "Bestandsart" : "Inventory type")}">
+          <button type="button" data-action="inventory-role" data-role="all" class="${state.inventoryRoleFilter === "all" ? "active" : ""}">${escapeHtml(state.language === "de" ? "Alle" : "All")}</button>
+          <button type="button" data-action="inventory-role" data-role="FOR_SALE_INVENTORY" class="${state.inventoryRoleFilter === "FOR_SALE_INVENTORY" ? "active" : ""}">${escapeHtml(t("dialog.dealerStock"))}</button>
+          <button type="button" data-action="inventory-role" data-role="CONSIGNMENT" class="${state.inventoryRoleFilter === "CONSIGNMENT" ? "active" : ""}">${escapeHtml(t("dialog.consignment"))}</button>
+        </div>
+        <label class="toolbar-field">
+          <span>${escapeHtml(state.language === "de" ? "Sortieren" : "Sort")}</span>
+          <select data-inventory-sort>
+            ${option("make", state.language === "de" ? "Marke und Modell" : "Make and model", state.inventorySort === "make")}
+            ${option("newest", state.language === "de" ? "Neuster Jahrgang" : "Newest model year", state.inventorySort === "newest")}
+            ${option("price-asc", state.language === "de" ? "Preis aufsteigend" : "Price low to high", state.inventorySort === "price-asc")}
+            ${option("price-desc", state.language === "de" ? "Preis absteigend" : "Price high to low", state.inventorySort === "price-desc")}
+          </select>
+        </label>
+      </div>
       ${renderColumnPicker()}
-      <div class="table-wrap"><table class="inventory-table">
+      <div class="table-wrap"><table class="inventory-table record-table">
         <thead><tr><th>${escapeHtml(state.language === "de" ? "Aktion" : "Work")}</th>${state.inventoryColumns.map((key) => `<th>${escapeHtml(inventoryColumnLabel(key))}</th>`).join("")}</tr></thead>
         <tbody>${cars.map((car) => `
           <tr class="click-row" data-action="open-vehicle" data-id="${escapeHtml(car.id)}">
             <td data-label="${escapeHtml(state.language === "de" ? "Aktion" : "Work")}"><button class="button secondary" type="button" data-action="open-vehicle" data-id="${escapeHtml(car.id)}">${escapeHtml(state.language === "de" ? "Öffnen" : "Open")}</button></td>
-            ${state.inventoryColumns.map((key) => `<td data-label="${escapeHtml(inventoryColumnLabel(key))}">${inventoryCell(key, car, clients.get(car.clientId), info)}</td>`).join("")}
+            ${state.inventoryColumns.map((key) => `<td class="${["mileageKm", "purchasePriceCents", "sellingPriceCents", "powerKw", "engineCapacityCcm", "kerbWeightKg"].includes(key) ? "numeric-cell" : ""}" data-label="${escapeHtml(inventoryColumnLabel(key))}">${inventoryCell(key, car, clients.get(car.clientId), info)}</td>`).join("")}
           </tr>
         `).join("")}</tbody>
       </table></div>
-      ${cars.length ? "" : empty("No vehicles match this filter.")}
+      ${renderPagination(page, filteredCars.length, pageSize, "inventory")}
+      ${filteredCars.length ? "" : empty("No vehicles match this filter.")}
     </section>
   `;
 }
 
 function renderCustomers() {
   const grouped = carsByClient();
-  const clients = state.data.clients
+  const filteredClients = state.data.clients
     .filter((client) => client.id !== DEALER_STOCK_CLIENT_ID)
-    .filter((client) => matchesQuery(customerSearchValues(client), grouped.get(client.id)?.map((car) => carSearchValues(car, client)) || []));
+    .filter((client) => matchesQuery(customerSearchValues(client)))
+    .sort((a, b) => customerName(a).localeCompare(customerName(b), currentLocale()));
+  const pageSize = 12;
+  const page = Math.min(state.customerPage, Math.max(0, Math.ceil(filteredClients.length / pageSize) - 1));
+  const clients = filteredClients.slice(page * pageSize, (page + 1) * pageSize);
   return `
     <section class="panel">
-      ${panelHeader("Customer files", `${clients.length} matching customers`, actionButton("New customer", "open-dialog", { dialog: "customer" }))}
-      <div class="customer-files">
-        ${clients.map((client) => {
+      ${panelHeader(state.language === "de" ? "Kundenliste" : "Customer list", state.language === "de" ? `${filteredClients.length} passende Kunden · Fahrzeuge werden erst beim Öffnen angezeigt` : `${filteredClients.length} matching customers · vehicles load into the view only when opened`, actionButton(t("search.newCustomer"), "open-dialog", { dialog: "customer" }))}
+      <div class="table-wrap"><table class="customer-table record-table">
+        <thead><tr><th>${escapeHtml(state.language === "de" ? "Kunde" : "Customer")}</th><th>${escapeHtml(state.language === "de" ? "Telefon" : "Phone")}</th><th>${escapeHtml(state.language === "de" ? "E-Mail" : "Email")}</th><th>${escapeHtml(state.language === "de" ? "Adresse" : "Address")}</th><th>${escapeHtml(state.language === "de" ? "Fahrzeuge" : "Vehicles")}</th></tr></thead>
+        <tbody>${clients.map((client) => {
           const vehicles = grouped.get(client.id) || [];
+          const expanded = state.customerExpandedId === client.id;
+          const address = [client.addressLine, client.zipCode, client.city].filter(Boolean).join(", ") || t("search.noAddress");
           return `
-            <article class="customer-file">
-              <div class="customer-head">
-                <div>
-                  <strong>${escapeHtml(customerName(client))}</strong>
-                  <span>${escapeHtml([client.addressLine, client.zipCode, client.city].filter(Boolean).join(", ") || "No address stored")}</span>
-                </div>
-                ${actionButton("Add vehicle", "open-vehicle", { client: client.id }, true)}
-              </div>
-              <div class="contact-line">
-                <span>${escapeHtml(client.phone || "No phone")}</span>
-                <span>${escapeHtml(client.email || "No email")}</span>
-              </div>
-              <div class="linked-vehicles">
-                ${vehicles.length ? vehicles.map((car) => `
+            <tr class="click-row ${expanded ? "expanded" : ""}" data-action="toggle-customer" data-id="${escapeHtml(client.id)}" aria-expanded="${expanded}">
+              <td data-label="${escapeHtml(state.language === "de" ? "Kunde" : "Customer")}"><strong>${escapeHtml(customerName(client))}</strong></td>
+              <td data-label="${escapeHtml(state.language === "de" ? "Telefon" : "Phone")}">${escapeHtml(client.phone || "—")}</td>
+              <td data-label="${escapeHtml(state.language === "de" ? "E-Mail" : "Email")}">${escapeHtml(client.email || "—")}</td>
+              <td data-label="${escapeHtml(state.language === "de" ? "Adresse" : "Address")}">${escapeHtml(address)}</td>
+              <td data-label="${escapeHtml(state.language === "de" ? "Fahrzeuge" : "Vehicles")}"><button class="disclosure-button" type="button" data-action="toggle-customer" data-id="${escapeHtml(client.id)}">${escapeHtml(expanded ? (state.language === "de" ? "Schliessen" : "Close") : `${vehicles.length} ${state.language === "de" ? "anzeigen" : "show"}`)} <span aria-hidden="true">${expanded ? "⌃" : "⌄"}</span></button></td>
+            </tr>
+            ${expanded ? `<tr class="customer-detail-row"><td colspan="5">
+              <div class="customer-vehicle-panel">
+                <div class="customer-vehicle-head"><div><strong>${escapeHtml(state.language === "de" ? "Verknüpfte Fahrzeuge" : "Linked vehicles")}</strong><span>${escapeHtml(state.language === "de" ? "Nur für den geöffneten Kunden dargestellt" : "Rendered only for the open customer")}</span></div>${actionButton(t("search.addVehicle"), "open-vehicle", { client: client.id }, true)}</div>
+                <div class="linked-vehicles">${vehicles.length ? vehicles.map((car) => `
                   <button type="button" data-action="open-vehicle" data-id="${escapeHtml(car.id)}">
                     <strong>${escapeHtml(carName(car))}</strong>
-                    <span>${escapeHtml(roleLabel(car.vehicleRole))} · Plate ${escapeHtml(car.plate || "—")} · VIN ${escapeHtml(car.vin || "—")}</span>
-                    <small>Stamm ${escapeHtml(car.stammnummer || "—")} · Type ${escapeHtml(car.typeApproval || "—")}</small>
+                    <span>${escapeHtml(roleLabel(car.vehicleRole))} · VIN ${escapeHtml(car.vin || "—")}</span>
+                    <small>${escapeHtml(t("search.plate"))} ${escapeHtml(car.plate || "—")} · ${escapeHtml(t("search.stamm"))} ${escapeHtml(car.stammnummer || "—")}</small>
                   </button>
-                `).join("") : `<div class="empty slim">No vehicles linked yet.</div>`}
+                `).join("") : `<div class="empty slim">${escapeHtml(t("search.noVehicles"))}</div>`}</div>
               </div>
-            </article>
+            </td></tr>` : ""}
           `;
-        }).join("")}
+        }).join("")}</tbody>
+      </table></div>
+      ${renderPagination(page, filteredClients.length, pageSize, "customers")}
+      ${filteredClients.length ? "" : empty(state.language === "de" ? "Keine Kunden entsprechen dieser Suche." : "No customers match this search.")}
+    </section>
+  `;
+}
+
+function renderVehicleChecks() {
+  const clients = new Map(state.data.clients.map((client) => [client.id, client]));
+  const query = state.vehicleCheckQuery.trim().toLocaleLowerCase(currentLocale());
+  const customerScope = state.vehicleCheckScope === "customer";
+  const filteredCars = state.data.cars
+    .filter((car) => customerScope ? !isSaleVehicle(car) && !isDealerStock(car) : isSaleVehicle(car))
+    .filter((car) => {
+      if (!query) return true;
+      const owner = clients.get(car.clientId);
+      return [carName(car), car.make, car.model, car.vin, car.stammnummer, car.typeApproval, car.modelYear, customerSearchValues(owner)]
+        .flat(Infinity)
+        .some((value) => text(value).toLocaleLowerCase(currentLocale()).includes(query));
+    })
+    .sort((a, b) => carName(a).localeCompare(carName(b), currentLocale()));
+  const pageSize = 12;
+  const page = Math.min(state.vehicleCheckPage, Math.max(0, Math.ceil(filteredCars.length / pageSize) - 1));
+  const cars = filteredCars.slice(page * pageSize, (page + 1) * pageSize);
+  return `
+    <section class="panel record-check-panel">
+      ${panelHeader(t("records.title"), t("records.subtitle"))}
+      <div class="record-check-toolbar">
+        <input class="local-search" type="search" data-record-check-search aria-label="${escapeHtml(t("records.search"))}" placeholder="${escapeHtml(t("records.search"))}" value="${escapeHtml(state.vehicleCheckQuery)}">
+        <div class="segmented-control" role="group" aria-label="${escapeHtml(t("records.title"))}">
+          <button type="button" data-action="vehicle-check-scope" data-scope="customer" class="${customerScope ? "active" : ""}">${escapeHtml(t("records.customerVehicles"))}</button>
+          <button type="button" data-action="vehicle-check-scope" data-scope="inventory" class="${!customerScope ? "active" : ""}">${escapeHtml(t("records.inventoryVehicles"))}</button>
+        </div>
       </div>
-      ${clients.length ? "" : empty("No customers match this filter.")}
+      <div class="table-caption"><strong>${escapeHtml(customerScope ? t("records.customerTable") : t("records.inventoryTable"))}</strong><span>${escapeHtml(t("records.found", { count: filteredCars.length }))}</span></div>
+      <div class="table-wrap"><table class="match-table record-table">
+        ${customerScope ? `
+          <thead><tr><th>${escapeHtml(t("records.vehicle"))}</th><th>${escapeHtml(t("records.customer"))}</th><th>${escapeHtml(t("records.identifiers"))}</th><th>${escapeHtml(t("records.mileage"))}</th><th>${escapeHtml(t("records.missing"))}</th><th>${escapeHtml(t("records.work"))}</th></tr></thead>
+          <tbody>${cars.map((car) => {
+            const owner = clients.get(car.clientId);
+            const missing = [car.vin ? "" : "VIN", car.mileageKm ? "" : t("records.mileage")].filter(Boolean);
+            return `<tr class="click-row" data-action="open-vehicle" data-id="${escapeHtml(car.id)}">
+              <td data-label="${escapeHtml(t("records.vehicle"))}"><strong>${escapeHtml(carName(car))}</strong><small>${escapeHtml(roleLabel(car.vehicleRole))}</small></td>
+              <td data-label="${escapeHtml(t("records.customer"))}">${escapeHtml(customerName(owner))}</td>
+              <td data-label="${escapeHtml(t("records.identifiers"))}"><strong>VIN ${escapeHtml(car.vin || "—")}</strong><small>${escapeHtml(t("search.plate"))} ${escapeHtml(car.plate || "—")} · ${escapeHtml(t("search.stamm"))} ${escapeHtml(car.stammnummer || "—")}</small></td>
+              <td data-label="${escapeHtml(t("records.mileage"))}">${formatNumber(car.mileageKm, " km")}</td>
+              <td data-label="${escapeHtml(t("records.missing"))}">${dataQualityChips(missing)}</td>
+              <td data-label="${escapeHtml(t("records.work"))}"><button class="button secondary" type="button" data-action="open-vehicle" data-id="${escapeHtml(car.id)}">${escapeHtml(t("records.open"))}</button></td>
+            </tr>`;
+          }).join("")}</tbody>
+        ` : `
+          <thead><tr><th>${escapeHtml(t("records.vehicle"))}</th><th>${escapeHtml(t("records.role"))}</th><th>${escapeHtml(t("records.identifiers"))}</th><th>${escapeHtml(t("records.prices"))}</th><th>${escapeHtml(t("records.missing"))}</th><th>${escapeHtml(t("records.work"))}</th></tr></thead>
+          <tbody>${cars.map((car) => {
+            const missing = [car.vin ? "" : "VIN", car.purchasePriceCents ? "" : (state.language === "de" ? "Einkauf" : "Purchase"), car.sellingPriceCents ? "" : (state.language === "de" ? "Verkauf" : "Selling")].filter(Boolean);
+            return `<tr class="click-row" data-action="open-vehicle" data-id="${escapeHtml(car.id)}">
+              <td data-label="${escapeHtml(t("records.vehicle"))}"><strong>${escapeHtml(carName(car))}</strong><small>${escapeHtml(car.modelYear || "—")} · ${escapeHtml(car.color || "—")}</small></td>
+              <td data-label="${escapeHtml(t("records.role"))}">${roleChip(car.vehicleRole)}</td>
+              <td data-label="${escapeHtml(t("records.identifiers"))}"><strong>VIN ${escapeHtml(car.vin || "—")}</strong><small>${escapeHtml(t("search.plate"))} ${escapeHtml(car.plate || "—")} · ${escapeHtml(t("search.stamm"))} ${escapeHtml(car.stammnummer || "—")}</small></td>
+              <td class="numeric-cell" data-label="${escapeHtml(t("records.prices"))}"><strong>${formatMoney(car.sellingPriceCents)}</strong><small>${escapeHtml(state.language === "de" ? "Einkauf" : "Purchase")} ${formatMoney(car.purchasePriceCents)}</small></td>
+              <td data-label="${escapeHtml(t("records.missing"))}">${dataQualityChips(missing)}</td>
+              <td data-label="${escapeHtml(t("records.work"))}"><button class="button secondary" type="button" data-action="open-vehicle" data-id="${escapeHtml(car.id)}">${escapeHtml(t("records.open"))}</button></td>
+            </tr>`;
+          }).join("")}</tbody>
+        `}
+      </table></div>
+      ${renderPagination(page, filteredCars.length, pageSize, "vehiclecheck")}
+      ${filteredCars.length ? "" : empty(t("records.noRecords"))}
     </section>
   `;
 }
@@ -1529,7 +1851,7 @@ function renderAgendaCalendar(monthValue, selectedDate, byDate) {
         const selected = iso === selectedDate;
         const todayClass = iso === today;
         return `
-          <button class="calendar-day ${outside ? "outside" : ""} ${selected ? "selected" : ""} ${todayClass ? "today" : ""}" type="button" data-action="select-agenda-date" data-date="${escapeHtml(iso)}">
+          <button class="calendar-day ${outside ? "outside" : ""} ${selected ? "selected" : ""} ${todayClass ? "today" : ""}" type="button" data-action="agenda-open-day" data-date="${escapeHtml(iso)}" aria-label="${escapeHtml(`${t("agenda.openDay")}: ${formatAgendaDate(iso)}`)}">
             <span class="day-top"><b>${escapeHtml(date.getDate())}</b>${entries.length ? `<em>${escapeHtml(entries.length)}</em>` : ""}</span>
             <span class="day-events">
               ${entries.slice(0, 2).map((entry) => `<i>${escapeHtml(entry.time || t("agenda.allDay"))} ${escapeHtml(entry.title)}</i>`).join("")}
@@ -1544,77 +1866,30 @@ function renderAgendaCalendar(monthValue, selectedDate, byDate) {
 
 function renderFrontDesk() {
   const customers = state.data.clients.filter((client) => client.id !== DEALER_STOCK_CLIENT_ID);
-  const clients = new Map(state.data.clients.map((client) => [client.id, client]));
-  const intakeCars = state.data.cars
-    .filter((car) => matchesQuery(carSearchValues(car, clients.get(car.clientId))))
-    .slice(0, 8);
   const missingVin = state.data.cars.filter((car) => !car.vin).length;
   const missingContact = customers.filter((client) => !client.phone && !client.email).length;
-  const todayAgenda = state.agenda.filter((entry) => entry.date === todayIso()).slice(0, 4);
+  const todayEntries = state.agenda.filter((entry) => entry.date === todayIso()).length;
 
   return `
-    <section class="panel finder-panel">
-      ${panelHeader(t("frontdesk.beforeTitle"), t("frontdesk.beforeCopy"))}
-      <div class="finder-prompts">
-        <button type="button" data-action="view" data-view="find">${escapeHtml(t("frontdesk.find"))}</button>
-        <button type="button" data-action="open-dialog" data-dialog="customer">${escapeHtml(t("frontdesk.newCustomer"))}</button>
-        <button type="button" data-action="open-vehicle">${escapeHtml(t("frontdesk.newVehicle"))}</button>
-        <button type="button" data-action="open-dialog" data-dialog="agenda">${escapeHtml(t("frontdesk.newAppointment"))}</button>
-      </div>
-    </section>
-    <section class="queue-grid">
+    <section class="queue-grid frontdesk-grid">
       <article class="panel">
-        ${panelHeader("Front desk queue", "Create clean records before sales or workshop starts", actionButton("New customer", "open-dialog", { dialog: "customer" }))}
+        ${panelHeader(state.language === "de" ? "Empfangsübersicht" : "Front desk queue", state.language === "de" ? "Nur der aktuelle Erfassungsbedarf" : "Only the current intake workload")}
         <div class="mini-stack">
-          ${metric("Customers", customers.length, `${missingContact} need contact details`)}
-          ${metric("Vehicles", state.data.cars.length, `${missingVin} need VIN checks`)}
+          ${metric(state.language === "de" ? "Kunden" : "Customers", customers.length, state.language === "de" ? `${missingContact} ohne Kontaktdaten` : `${missingContact} need contact details`)}
+          ${metric(state.language === "de" ? "Fahrzeuge" : "Vehicles", state.data.cars.length, state.language === "de" ? `${missingVin} VIN-Prüfungen offen` : `${missingVin} need VIN checks`)}
+          ${metric(state.language === "de" ? "Termine heute" : "Today appointments", todayEntries, state.language === "de" ? "In der Agenda bearbeiten" : "Manage in Agenda")}
         </div>
+        <div class="panel-footer-action">${actionButton(state.language === "de" ? "Datenprüfung öffnen" : "Open record checks", "view", { view: "vehiclecheck" }, true)}</div>
       </article>
       <article class="panel">
-        ${panelHeader("Fast actions", "Start the next role-specific workflow")}
-        <div class="action-grid">
-          ${actionButton("New vehicle", "open-vehicle", {}, false)}
-          ${actionButton("New sales lead", "open-dialog", { dialog: "lead" })}
-          ${actionButton("New workshop job", "open-dialog", { dialog: "job" }, true)}
-          ${actionButton("Open inventory", "view", { view: "inventory" }, true)}
-          ${actionButton("Agenda", "view", { view: "agenda" }, true)}
+        ${panelHeader(state.language === "de" ? "Schnellaktionen" : "Fast actions", state.language === "de" ? "Einen neuen Vorgang am richtigen Ort beginnen" : "Start a new record in the correct workflow")}
+        <div class="action-grid frontdesk-actions">
+          ${actionButton(t("frontdesk.newCustomer"), "open-dialog", { dialog: "customer" })}
+          ${actionButton(t("frontdesk.newVehicle"), "open-vehicle", {})}
+          ${actionButton(state.language === "de" ? "Neuer Verkaufslead" : "New sales lead", "open-dialog", { dialog: "lead" }, true)}
+          ${actionButton(state.language === "de" ? "Neuer Werkstattauftrag" : "New workshop job", "open-dialog", { dialog: "job" }, true)}
         </div>
       </article>
-    </section>
-    <section class="panel">
-      ${panelHeader(t("frontdesk.todayAgenda"), t("frontdesk.todayAgendaCopy", {
-        count: todayAgenda.length,
-        word: agendaItemWord(todayAgenda.length),
-        user: state.user?.username || t("app.userFallback")
-      }), actionButton(t("frontdesk.newAppointment"), "open-dialog", { dialog: "agenda" }, true))}
-      ${renderAgendaRows(todayAgenda, true)}
-    </section>
-    <section class="panel">
-      ${panelHeader("Vehicle/customer match check", `${intakeCars.length} records to validate`)}
-      <div class="table-wrap"><table class="match-table">
-        <thead><tr><th>Vehicle</th><th>Customer</th><th>Plate</th><th>VIN</th><th>Missing evidence</th><th>Best next route</th><th>Work</th></tr></thead>
-        <tbody>${intakeCars.map((car) => {
-          const owner = clients.get(car.clientId);
-          const missing = [
-            car.vin ? "" : "VIN",
-            car.plate ? "" : "Plate",
-            car.mileageKm ? "" : "Mileage",
-            car.sellingPriceCents ? "" : "Price"
-          ].filter(Boolean);
-          const route = isSaleVehicle(car) ? "Sales lane" : "Workshop lane";
-          return `
-            <tr class="click-row" data-action="open-vehicle" data-id="${escapeHtml(car.id)}">
-              <td data-label="Vehicle"><strong>${escapeHtml(carName(car))}</strong><small>${escapeHtml(roleLabel(car.vehicleRole))}</small></td>
-              <td data-label="Customer">${escapeHtml(customerName(owner))}</td>
-              <td data-label="Plate">${escapeHtml(car.plate || "—")}</td>
-              <td data-label="VIN">${escapeHtml(car.vin || "VIN missing")}</td>
-              <td data-label="Missing evidence">${missing.length ? missing.map((item) => chip(item)).join(" ") : chip("Complete")}</td>
-              <td data-label="Best next route">${escapeHtml(route)}</td>
-              <td data-label="Work"><button class="button secondary" type="button" data-action="open-vehicle" data-id="${escapeHtml(car.id)}">Open</button></td>
-            </tr>
-          `;
-        }).join("")}</tbody>
-      </table></div>
     </section>
   `;
 }
@@ -1633,7 +1908,7 @@ function renderSales() {
   return `
     <section class="panel">
       ${panelHeader("Sales pipeline", `${leads.length} matching opportunities`, actionButton("New lead", "open-dialog", { dialog: "lead" }))}
-      <div class="table-wrap"><table>
+      <div class="table-wrap"><table class="sales-table record-table">
         <thead><tr><th>Customer</th><th>Vehicle / interest</th><th>Source</th><th>Status</th><th>Next action</th></tr></thead>
         <tbody>${leads.map((lead) => {
           const next = leadNextStatus[lead.status];
@@ -1649,11 +1924,11 @@ function renderSales() {
           }
           return `
             <tr>
-              <td><strong>${escapeHtml(customerName(lead.client))}</strong><small>${escapeHtml(lead.id)}</small></td>
-              <td>${escapeHtml(lead.interestModel || carName(lead.car))}<small>${escapeHtml(carName(lead.car))}</small></td>
-              <td>${escapeHtml(lead.leadSource || "—")}</td>
-              <td>${chip(lead.status)}</td>
-              <td><div class="actions">${actions || "—"}</div></td>
+              <td data-label="Customer"><strong>${escapeHtml(customerName(lead.client))}</strong></td>
+              <td data-label="Vehicle / interest">${escapeHtml(lead.interestModel || carName(lead.car))}<small>${escapeHtml(carName(lead.car))}</small></td>
+              <td data-label="Source">${escapeHtml(lead.leadSource || "—")}</td>
+              <td data-label="Status">${chip(lead.status)}</td>
+              <td data-label="Next action"><div class="sales-actions">${actions || "—"}</div></td>
             </tr>
           `;
         }).join("")}</tbody>
@@ -1669,39 +1944,85 @@ const jobNextStatus = {
 };
 
 function renderWorkshop() {
-  const jobs = state.data.jobs.filter((job) => matchesQuery(
+  const matchingJobs = state.data.jobs.filter((job) => matchesQuery(
     job.title, job.description, customerName(job.client), carName(job.car), job.status,
     job.items?.map((item) => [item.name, item.artNr])
   ));
+  const counts = {
+    all: matchingJobs.length,
+    active: matchingJobs.filter((job) => job.status !== "DONE").length,
+    OPEN: matchingJobs.filter((job) => job.status === "OPEN").length,
+    IN_PROGRESS: matchingJobs.filter((job) => job.status === "IN_PROGRESS").length,
+    DONE: matchingJobs.filter((job) => job.status === "DONE").length
+  };
+  const sorters = {
+    status: (a, b) => {
+      const rank = { IN_PROGRESS: 0, OPEN: 1, DONE: 2 };
+      return (rank[a.status] ?? 9) - (rank[b.status] ?? 9) || customerName(a.client).localeCompare(customerName(b.client), currentLocale());
+    },
+    customer: (a, b) => customerName(a.client).localeCompare(customerName(b.client), currentLocale()),
+    "total-desc": (a, b) => Number(b.totalCents || 0) - Number(a.totalCents || 0)
+  };
+  const filteredJobs = matchingJobs
+    .filter((job) => {
+      if (state.workshopStatusFilter === "all") return true;
+      if (state.workshopStatusFilter === "active") return job.status !== "DONE";
+      return job.status === state.workshopStatusFilter;
+    })
+    .sort(sorters[state.workshopSort] || sorters.status);
+  const pageSize = 10;
+  const page = Math.min(state.workshopPage, Math.max(0, Math.ceil(filteredJobs.length / pageSize) - 1));
+  const jobs = filteredJobs.slice(page * pageSize, (page + 1) * pageSize);
   const invoicedReferences = new Set(state.data.invoices.map((invoice) => invoice.referenceId));
+  const filters = [
+    ["active", t("workshop.active"), counts.active],
+    ["OPEN", t("workshop.open"), counts.OPEN],
+    ["IN_PROGRESS", t("workshop.inProgress"), counts.IN_PROGRESS],
+    ["DONE", t("workshop.completed"), counts.DONE],
+    ["all", t("workshop.all"), counts.all]
+  ];
   return `
     <section class="panel">
-      ${panelHeader("Workshop job board", `${jobs.length} matching repair orders`, actionButton("New workshop job", "open-dialog", { dialog: "job" }))}
-      <div class="table-wrap"><table>
-        <thead><tr><th>Repair order</th><th>Customer / vehicle</th><th>Items</th><th>Total</th><th>Status</th><th>Next action</th></tr></thead>
+      ${panelHeader(t("workshop.title"), t("workshop.subtitle", { shown: filteredJobs.length, total: matchingJobs.length }), actionButton(t("workshop.newJob"), "open-dialog", { dialog: "job" }))}
+      <div class="table-toolbar workshop-toolbar">
+        <div class="segmented-control" role="group" aria-label="${escapeHtml(t("workshop.status"))}">
+          ${filters.map(([value, label, count]) => `<button type="button" data-action="workshop-status" data-status="${escapeHtml(value)}" class="${state.workshopStatusFilter === value ? "active" : ""}">${escapeHtml(label)} <span>${escapeHtml(count)}</span></button>`).join("")}
+        </div>
+        <label class="toolbar-field">
+          <span>${escapeHtml(t("workshop.sort"))}</span>
+          <select data-workshop-sort>
+            ${option("status", t("workshop.workflowOrder"), state.workshopSort === "status")}
+            ${option("customer", t("workshop.customerOrder"), state.workshopSort === "customer")}
+            ${option("total-desc", t("workshop.valueOrder"), state.workshopSort === "total-desc")}
+          </select>
+        </label>
+      </div>
+      <div class="table-wrap"><table class="workshop-table record-table">
+        <thead><tr><th>${escapeHtml(t("workshop.repairOrder"))}</th><th>${escapeHtml(t("workshop.customerVehicle"))}</th><th>${escapeHtml(t("workshop.items"))}</th><th>${escapeHtml(t("workshop.total"))}</th><th>${escapeHtml(t("workshop.status"))}</th><th>${escapeHtml(t("workshop.nextAction"))}</th></tr></thead>
         <tbody>${jobs.map((job) => {
           const next = jobNextStatus[job.status];
           const invoiced = invoicedReferences.has(job.id);
           let action = next
-            ? actionButton(next === "IN_PROGRESS" ? "Start work" : "Complete job", "job-status", { id: job.id, status: next })
+            ? actionButton(next === "IN_PROGRESS" ? t("workshop.start") : t("workshop.complete"), "job-status", { id: job.id, status: next })
             : invoiced
-              ? `<span class="success-text">Invoice created</span>`
+              ? `<span class="success-text">${escapeHtml(t("workshop.invoiced"))}</span>`
               : Number(job.totalCents || 0) > 0
-                ? actionButton("Create invoice", "job-invoice", { id: job.id, amount: job.totalCents })
-                : `<span class="success-text">Add a billable item in DealerOps</span>`;
+                ? actionButton(t("workshop.invoice"), "job-invoice", { id: job.id, amount: job.totalCents })
+                : `<span class="success-text">${escapeHtml(t("workshop.billingNeeded"))}</span>`;
           return `
             <tr>
-              <td><strong>${escapeHtml(job.title)}</strong><small>${escapeHtml(job.description || job.id)}</small></td>
-              <td>${escapeHtml(customerName(job.client))}<small>${escapeHtml(carName(job.car))}</small></td>
-              <td>${escapeHtml(job.items?.length || 0)}</td>
-              <td>${formatMoney(job.totalCents)}</td>
-              <td>${chip(job.status)}</td>
-              <td>${action}</td>
+              <td data-label="${escapeHtml(t("workshop.repairOrder"))}"><strong>${escapeHtml(job.title)}</strong>${job.description ? `<small>${escapeHtml(job.description)}</small>` : ""}</td>
+              <td data-label="${escapeHtml(t("workshop.customerVehicle"))}">${escapeHtml(customerName(job.client))}<small>${escapeHtml(carName(job.car))}</small></td>
+              <td class="numeric-cell" data-label="${escapeHtml(t("workshop.items"))}">${escapeHtml(job.items?.length || 0)}</td>
+              <td class="numeric-cell" data-label="${escapeHtml(t("workshop.total"))}">${formatMoney(job.totalCents)}</td>
+              <td data-label="${escapeHtml(t("workshop.status"))}">${chip(job.status)}</td>
+              <td data-label="${escapeHtml(t("workshop.nextAction"))}"><div class="workshop-actions">${action}</div></td>
             </tr>
           `;
         }).join("")}</tbody>
       </table></div>
-      ${jobs.length ? "" : empty("No workshop jobs match this filter.")}
+      ${renderPagination(page, filteredJobs.length, pageSize, "workshop")}
+      ${filteredJobs.length ? "" : empty(t("workshop.empty"))}
     </section>
   `;
 }
@@ -1809,39 +2130,93 @@ function renderAgenda() {
   const today = todayIso();
   const byDate = agendaEntriesByDate();
   const selectedDate = state.selectedAgendaDate || today;
-  const selectedEntries = byDate.get(selectedDate) || [];
   const upcoming = state.agenda
     .filter((entry) => entry.date >= today)
     .sort((a, b) => `${a.date} ${a.time || "24:00"}`.localeCompare(`${b.date} ${b.time || "24:00"}`));
-  const soon = upcoming.filter((entry) => entry.date <= isoDate(addDays(localDate(today), 7))).slice(0, 6);
-  const overdue = state.agenda
-    .filter((entry) => entry.date < today)
-    .sort((a, b) => `${a.date} ${a.time || "24:00"}`.localeCompare(`${b.date} ${b.time || "24:00"}`));
-  return `
-    <section class="agenda-workspace">
-      <article class="panel">
-        ${panelHeader(t("agenda.title"), t("agenda.subtitle", { count: upcoming.length, word: agendaTermWord(upcoming.length) }), actionButton(t("agenda.new"), "open-context-dialog", { dialog: "agenda", date: selectedDate }))}
+  const viewButtons = [
+    ["day", t("agenda.day")],
+    ["week", t("agenda.weekView")],
+    ["month", t("agenda.month")],
+    ["year", t("agenda.year")]
+  ];
+  let stage = "";
+
+  if (state.agendaView === "day") {
+    const entries = byDate.get(selectedDate) || [];
+    stage = `
+      <article class="panel agenda-stage">
+        ${panelHeader(formatAgendaDate(selectedDate), t("agenda.dayCopy", { count: entries.length, word: agendaItemWord(entries.length), date: formatAgendaDate(selectedDate) }), actionButton(t("agenda.new"), "open-context-dialog", { dialog: "agenda", date: selectedDate }))}
+        <div class="agenda-period-nav">
+          <button class="button secondary" type="button" data-action="agenda-shift" data-unit="day" data-direction="-1" aria-label="${escapeHtml(t("agenda.previousPeriod"))}">‹</button>
+          <button class="button secondary" type="button" data-action="agenda-today">${escapeHtml(t("agenda.today"))}</button>
+          <button class="button secondary" type="button" data-action="agenda-shift" data-unit="day" data-direction="1" aria-label="${escapeHtml(t("agenda.nextPeriod"))}">›</button>
+        </div>
+        ${renderAgendaRows(entries)}
+      </article>`;
+  } else if (state.agendaView === "week") {
+    const first = startOfWeek(selectedDate);
+    const days = Array.from({ length: 7 }, (_, index) => addDays(first, index));
+    const last = days[6];
+    const count = days.reduce((sum, date) => sum + (byDate.get(isoDate(date)) || []).length, 0);
+    stage = `
+      <article class="panel agenda-stage">
+        ${panelHeader(`${formatAgendaDate(isoDate(first))} — ${formatAgendaDate(isoDate(last))}`, t("agenda.weekCopy", { count, word: agendaItemWord(count), start: formatAgendaDate(isoDate(first)), end: formatAgendaDate(isoDate(last)) }))}
+        <div class="agenda-period-nav">
+          <button class="button secondary" type="button" data-action="agenda-shift" data-unit="week" data-direction="-1" aria-label="${escapeHtml(t("agenda.previousPeriod"))}">‹</button>
+          <button class="button secondary" type="button" data-action="agenda-today">${escapeHtml(t("agenda.today"))}</button>
+          <button class="button secondary" type="button" data-action="agenda-shift" data-unit="week" data-direction="1" aria-label="${escapeHtml(t("agenda.nextPeriod"))}">›</button>
+        </div>
+        <div class="agenda-week-grid">
+          ${days.map((date) => {
+            const iso = isoDate(date);
+            const entries = byDate.get(iso) || [];
+            return `<article class="week-day ${iso === today ? "today" : ""}">
+              <button class="week-day-head" type="button" data-action="agenda-open-day" data-date="${escapeHtml(iso)}">
+                <span>${escapeHtml(new Intl.DateTimeFormat(currentLocale(), { weekday: "short" }).format(date))}</span>
+                <strong>${escapeHtml(date.getDate())}</strong>
+                <em>${escapeHtml(entries.length)}</em>
+              </button>
+              <div class="week-day-items">${entries.length ? entries.map((entry) => `<button type="button" data-action="agenda-open-day" data-date="${escapeHtml(iso)}"><strong>${escapeHtml(entry.time || t("agenda.allDay"))}</strong><span>${escapeHtml(entry.title)}</span></button>`).join("") : `<span>${escapeHtml(t("agenda.noDayEntries"))}</span>`}</div>
+            </article>`;
+          }).join("")}
+        </div>
+      </article>`;
+  } else if (state.agendaView === "year") {
+    const year = Number(state.calendarMonth.slice(0, 4)) || new Date().getFullYear();
+    const count = state.agenda.filter((entry) => entry.date.startsWith(`${year}-`)).length;
+    stage = `
+      <article class="panel agenda-stage">
+        ${panelHeader(String(year), t("agenda.yearCopy", { count, word: agendaItemWord(count), year }))}
+        <div class="agenda-period-nav">
+          <button class="button secondary" type="button" data-action="agenda-shift" data-unit="year" data-direction="-1" aria-label="${escapeHtml(t("agenda.previousPeriod"))}">‹</button>
+          <button class="button secondary" type="button" data-action="agenda-today">${escapeHtml(t("agenda.today"))}</button>
+          <button class="button secondary" type="button" data-action="agenda-shift" data-unit="year" data-direction="1" aria-label="${escapeHtml(t("agenda.nextPeriod"))}">›</button>
+        </div>
+        <div class="agenda-year-grid">
+          ${Array.from({ length: 12 }, (_, index) => {
+            const month = `${year}-${String(index + 1).padStart(2, "0")}`;
+            const monthCount = state.agenda.filter((entry) => entry.date.startsWith(`${month}-`)).length;
+            const label = new Intl.DateTimeFormat(currentLocale(), { month: "long" }).format(new Date(year, index, 1));
+            return `<button type="button" data-action="agenda-open-month" data-month="${escapeHtml(month)}"><span>${escapeHtml(label)}</span><strong>${escapeHtml(monthCount)}</strong><small>${escapeHtml(agendaItemWord(monthCount))}</small></button>`;
+          }).join("")}
+        </div>
+      </article>`;
+  } else {
+    stage = `
+      <article class="panel agenda-stage">
+        ${panelHeader(t("agenda.title"), t("agenda.subtitle", { count: upcoming.length, word: agendaTermWord(upcoming.length) }))}
         ${renderAgendaCalendar(state.calendarMonth, selectedDate, byDate)}
-      </article>
-      <article class="panel">
-        ${panelHeader(t("agenda.selectedTitle"), t("agenda.selectedCopy", {
-          count: selectedEntries.length,
-          word: agendaItemWord(selectedEntries.length),
-          date: formatAgendaDate(selectedDate)
-        }), actionButton(t("agenda.new"), "open-context-dialog", { dialog: "agenda", date: selectedDate }, true))}
-        ${selectedEntries.length ? renderAgendaRows(selectedEntries) : empty(t("agenda.noDayEntries"))}
-      </article>
+      </article>`;
+  }
+
+  return `
+    <section class="agenda-view-bar panel">
+      <div><strong>${escapeHtml(state.language === "de" ? "Ansicht" : "View")}</strong><span>${escapeHtml(state.language === "de" ? "Termine nach Zeitraum betrachten" : "Browse appointments by time period")}</span></div>
+      <div class="segmented-control" role="group" aria-label="${escapeHtml(state.language === "de" ? "Agendaansicht" : "Agenda view")}">
+        ${viewButtons.map(([value, label]) => `<button type="button" data-action="agenda-view" data-view="${value}" class="${state.agendaView === value ? "active" : ""}">${escapeHtml(label)}</button>`).join("")}
+      </div>
     </section>
-    <section class="agenda-layout">
-      <article class="panel">
-        ${panelHeader(t("agenda.upcomingTitle"), t("agenda.upcomingCopy", { count: soon.length, word: agendaItemWord(soon.length) }))}
-        ${renderAgendaRows(soon, true)}
-      </article>
-      <article class="panel">
-        ${panelHeader(t("agenda.pastTitle"), t("agenda.pastCopy", { count: overdue.length, word: agendaItemWord(overdue.length) }))}
-        ${renderAgendaRows(overdue.slice(-6), true)}
-      </article>
-    </section>
+    ${stage}
   `;
 }
 
@@ -2118,6 +2493,7 @@ function render() {
     dashboard: renderDashboard,
     find: renderFind,
     frontdesk: renderFrontDesk,
+    vehiclecheck: renderVehicleChecks,
     inventory: renderVehicles,
     customers: renderCustomers,
     agenda: renderAgenda,
@@ -2210,6 +2586,7 @@ app.addEventListener("click", async (event) => {
     state.error = "";
     state.navOpen = false;
     render();
+    window.scrollTo(0, 0);
   } else if (action === "view-with-query") {
     state.view = target.dataset.view;
     state.query = target.dataset.query || "";
@@ -2217,6 +2594,7 @@ app.addEventListener("click", async (event) => {
     state.error = "";
     state.navOpen = false;
     render();
+    window.scrollTo(0, 0);
   } else if (action === "set-query") {
     state.query = target.dataset.query || "";
     state.view = "find";
@@ -2224,6 +2602,29 @@ app.addEventListener("click", async (event) => {
     render();
   } else if (action === "search-scope") {
     state.searchScope = target.dataset.scope || "all";
+    render();
+  } else if (action === "vehicle-check-scope") {
+    state.vehicleCheckScope = target.dataset.scope === "inventory" ? "inventory" : "customer";
+    state.vehicleCheckPage = 0;
+    render();
+  } else if (action === "inventory-role") {
+    state.inventoryRoleFilter = ["FOR_SALE_INVENTORY", "CONSIGNMENT"].includes(target.dataset.role) ? target.dataset.role : "all";
+    state.inventoryPage = 0;
+    render();
+  } else if (action === "workshop-status") {
+    state.workshopStatusFilter = ["active", "OPEN", "IN_PROGRESS", "DONE", "all"].includes(target.dataset.status) ? target.dataset.status : "active";
+    state.workshopPage = 0;
+    render();
+  } else if (action === "table-page") {
+    const direction = Number(target.dataset.direction || 0);
+    if (target.dataset.kind === "inventory") state.inventoryPage = Math.max(0, state.inventoryPage + direction);
+    if (target.dataset.kind === "customers") state.customerPage = Math.max(0, state.customerPage + direction);
+    if (target.dataset.kind === "vehiclecheck") state.vehicleCheckPage = Math.max(0, state.vehicleCheckPage + direction);
+    if (target.dataset.kind === "workshop") state.workshopPage = Math.max(0, state.workshopPage + direction);
+    render();
+    document.querySelector(".table-caption, .table-toolbar, .panel-header")?.scrollIntoView({ block: "start" });
+  } else if (action === "toggle-customer") {
+    state.customerExpandedId = state.customerExpandedId === target.dataset.id ? null : target.dataset.id;
     render();
   } else if (action === "toggle-nav") {
     state.navOpen = !state.navOpen;
@@ -2238,6 +2639,39 @@ app.addEventListener("click", async (event) => {
     const selected = target.dataset.date || todayIso();
     state.selectedAgendaDate = selected;
     state.calendarMonth = selected.slice(0, 7);
+    render();
+  } else if (action === "agenda-open-day") {
+    const selected = target.dataset.date || todayIso();
+    state.selectedAgendaDate = selected;
+    state.calendarMonth = selected.slice(0, 7);
+    state.agendaView = "day";
+    render();
+  } else if (action === "agenda-open-month") {
+    const month = target.dataset.month || todayIso().slice(0, 7);
+    state.calendarMonth = month;
+    state.selectedAgendaDate = `${month}-01`;
+    state.agendaView = "month";
+    render();
+  } else if (action === "agenda-view") {
+    state.agendaView = ["day", "week", "month", "year"].includes(target.dataset.view) ? target.dataset.view : "month";
+    render();
+  } else if (action === "agenda-shift") {
+    const direction = Number(target.dataset.direction || 0);
+    const unit = target.dataset.unit;
+    if (unit === "year") {
+      state.calendarMonth = addMonths(state.calendarMonth, direction * 12);
+      const year = state.calendarMonth.slice(0, 4);
+      state.selectedAgendaDate = `${year}-${state.selectedAgendaDate.slice(5)}`;
+    } else {
+      const days = unit === "week" ? direction * 7 : direction;
+      state.selectedAgendaDate = isoDate(addDays(localDate(state.selectedAgendaDate), days));
+      state.calendarMonth = state.selectedAgendaDate.slice(0, 7);
+    }
+    render();
+  } else if (action === "agenda-today") {
+    const today = todayIso();
+    state.selectedAgendaDate = today;
+    state.calendarMonth = today.slice(0, 7);
     render();
   } else if (action === "calendar-month") {
     state.calendarMonth = addMonths(state.calendarMonth, Number(target.dataset.direction || 0));
@@ -2331,13 +2765,38 @@ app.addEventListener("input", (event) => {
     if (output) output.textContent = ps ? `≈ ${ps} PS` : "Enter kW to calculate PS";
     return;
   }
+  if (event.target.matches("[data-record-check-search]")) {
+    const cursor = event.target.selectionStart;
+    state.vehicleCheckQuery = event.target.value;
+    state.vehicleCheckPage = 0;
+    render();
+    const next = document.querySelector("[data-record-check-search]");
+    next?.focus();
+    next?.setSelectionRange(cursor, cursor);
+    return;
+  }
   if (!event.target.matches(".search")) return;
   const cursor = event.target.selectionStart;
   state.query = event.target.value;
+  if (state.view === "customers") state.customerPage = 0;
+  if (state.view === "inventory") state.inventoryPage = 0;
+  if (state.view === "workshop") state.workshopPage = 0;
   render();
   const next = document.querySelector(".search");
   next?.focus();
   next?.setSelectionRange(cursor, cursor);
+});
+
+app.addEventListener("change", (event) => {
+  if (event.target.matches("[data-inventory-sort]")) {
+    state.inventorySort = event.target.value;
+    state.inventoryPage = 0;
+    render();
+  } else if (event.target.matches("[data-workshop-sort]")) {
+    state.workshopSort = event.target.value;
+    state.workshopPage = 0;
+    render();
+  }
 });
 
 app.addEventListener("submit", async (event) => {
@@ -2417,7 +2876,7 @@ app.addEventListener("submit", async (event) => {
     );
     if (result?.id || isUpdate) {
       state.view = isSaleVehicle(body) ? "inventory" : "customers";
-      state.query = values.plate || values.vin || values.model || "";
+      state.query = values.vin || values.model || values.plate || "";
       render();
     }
   } else if (form.dataset.form === "agenda") {

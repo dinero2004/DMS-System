@@ -20,7 +20,7 @@ services:
       DMS_AUTH_USERNAME: demo
       DMS_AUTH_PASSWORD: demo
     ports:
-      - "18081:8080"
+      - "${DEALEROPS_API_PORT:-18081}:8080"
     depends_on:
       postgres:
         condition: service_healthy
