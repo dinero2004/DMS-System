@@ -5,6 +5,22 @@ export type OwnerSummary = {
   email: string;
 };
 
+export type Customer = {
+  id: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string | null;
+  createdAt: string;
+};
+
+export type CustomerPayload = {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string | null;
+};
+
 export type Vehicle = {
   id: number;
   vin: string;

@@ -1,9 +1,10 @@
-import { Edit3, Plus, RefreshCw, Save, Search, Wrench } from "lucide-react";
+import { CalendarClock, Edit3, Plus, RefreshCw, Save, Search, Wand2, Wrench, X } from "lucide-react";
 import type React from "react";
 import { useMemo, useState } from "react";
+import { Status } from "../components/Status";
+import { useI18n } from "../i18n";
 import type { ServiceRecord, ServiceRecordPayload, Vehicle, VehiclePayload } from "../types/domain";
 import { formatCurrency, formatDate, formatNumber, todayIsoDate } from "../utils";
-import { Status } from "../components/Status";
 
 type VehiclesPageProps = {
   vehicles: Vehicle[];
@@ -16,6 +17,8 @@ type VehiclesPageProps = {
   onSaveVehicle: (vehicle: VehiclePayload, id?: number) => Promise<void>;
   onCreateServiceRecord: (record: ServiceRecordPayload) => Promise<void>;
 };
+
+type SheetMode = "create-vehicle" | "edit-vehicle" | "log-service" | null;
 
 const emptyVehicle: VehiclePayload = {
   vin: "",
@@ -30,6 +33,38 @@ const emptyVehicle: VehiclePayload = {
   ownerId: null
 };
 
+function vehicleName(vehicle: Vehicle): string {
+  return `${vehicle.manufacturer.trim()} ${vehicle.model.trim()}`;
+}
+
+function ownerName(vehicle: Vehicle, dealerStockLabel = "Dealer stock"): string {
+  return vehicle.owner ? `${vehicle.owner.firstName} ${vehicle.owner.lastName}` : dealerStockLabel;
+}
+
+function vehicleStatus(vehicle: Vehicle, records: ServiceRecord[] = []): { labelKey: string; tone: "good" | "warn" | "neutral" } {
+  if (vehicle.owner) return { labelKey: "intake.sold", tone: "neutral" };
+  if (!vehicle.askingPrice || vehicle.vin.length < 17) return { labelKey: "intake.inIntake", tone: "warn" };
+  if (vehicle.mileageKm > 80000 && records.length === 0) return { labelKey: "intake.inWorkshop", tone: "warn" };
+  return { labelKey: "intake.readyForSale", tone: "good" };
+}
+
+function decodeVehicleSeed(vin: string): Partial<VehiclePayload> | null {
+  const normalized = vin.trim().toUpperCase();
+  if (normalized.startsWith("WBA") || normalized.startsWith("WBS")) {
+    return { manufacturer: "BMW", model: normalized.startsWith("WBS") ? "M4" : "3 Series", fuelType: "Petrol", transmission: "Automatic" };
+  }
+  if (normalized.startsWith("5YJ")) {
+    return { manufacturer: "Tesla", model: "Model 3", fuelType: "Electric", transmission: "Automatic" };
+  }
+  if (normalized.startsWith("JT")) {
+    return { manufacturer: "Toyota", model: "Corolla", fuelType: "Hybrid", transmission: "Automatic" };
+  }
+  if (normalized.startsWith("MBA") || normalized.startsWith("WDB")) {
+    return { manufacturer: "Mercedes", model: "Vklass", fuelType: "Diesel", transmission: "Automatic" };
+  }
+  return null;
+}
+
 export function VehiclesPage({
   vehicles,
   serviceRecords,
@@ -41,91 +76,172 @@ export function VehiclesPage({
   onSaveVehicle,
   onCreateServiceRecord
 }: VehiclesPageProps) {
+  const { t } = useI18n();
   const [query, setQuery] = useState("");
-  const [mode, setMode] = useState<"create" | "edit">("create");
+  const [sheetMode, setSheetMode] = useState<SheetMode>(null);
   const selectedVehicle = vehicles.find((vehicle) => vehicle.id === selectedVehicleId) ?? vehicles[0] ?? null;
+
   const filteredVehicles = useMemo(() => {
     const lowerQuery = query.trim().toLowerCase();
-    if (!lowerQuery) {
-      return vehicles;
-    }
+    if (!lowerQuery) return vehicles;
+
     return vehicles.filter((vehicle) =>
-      [vehicle.vin, vehicle.manufacturer, vehicle.model, String(vehicle.modelYear)]
+      [
+        vehicle.vin,
+        vehicle.manufacturer,
+        vehicle.model,
+        String(vehicle.modelYear),
+        ownerName(vehicle, t("intake.dealerStock")),
+        formatCurrency(vehicle.askingPrice),
+        formatNumber(vehicle.mileageKm)
+      ]
         .join(" ")
         .toLowerCase()
         .includes(lowerQuery)
     );
-  }, [query, vehicles]);
+  }, [query, t, vehicles]);
+
+  const selectedRecords = selectedVehicle ? serviceRecords.filter((record) => record.vehicleId === selectedVehicle.id) : [];
 
   return (
-    <section className="page-stack">
-      <div className="toolbar">
-        <label className="search-field">
+    <section className="page-stack intake-page">
+      <header className="intake-header">
+        <div>
+          <div className="eyebrow">{t("intake.title")}</div>
+          <h2>{t("intake.title")}</h2>
+        </div>
+        <label className="search-field intake-search">
           <Search size={16} />
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search vehicles" />
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("intake.search")} />
         </label>
-        <button className="button secondary" onClick={() => void onRefresh()} type="button">
-          <RefreshCw size={16} />
-          Refresh
-        </button>
-        <button className="button primary" onClick={() => setMode("create")} type="button">
-          <Plus size={16} />
-          Add vehicle
-        </button>
-      </div>
+        <div className="intake-actions">
+          <button className="button secondary" onClick={() => void onRefresh()} type="button">
+            <RefreshCw size={16} />
+            {t("common.refresh")}
+          </button>
+          <button className="button primary" onClick={() => setSheetMode("create-vehicle")} type="button">
+            <Plus size={16} />
+            {t("intake.add")}
+          </button>
+        </div>
+      </header>
 
       <Status loading={loading} error={error} empty={!loading && filteredVehicles.length === 0} />
 
-      <div className="vehicle-layout">
-        <section className="panel vehicle-list-panel">
-          <div className="panel-header">
-            <div>
-              <h2>Vehicle list</h2>
-              <p>{filteredVehicles.length} shown</p>
-            </div>
+      <section className="panel inventory-panel">
+        <div className="panel-header">
+          <div>
+            <h2>{t("intake.tableTitle")}</h2>
+            <p>{t("intake.tableHint")}</p>
           </div>
-          <div className="vehicle-list">
-            {filteredVehicles.map((vehicle) => (
-              <button
-                className={`vehicle-row ${selectedVehicle?.id === vehicle.id ? "active" : ""}`}
-                key={vehicle.id}
-                onClick={() => {
-                  onSelectVehicle(vehicle.id);
-                  setMode("edit");
-                }}
-                type="button"
-              >
-                <span>
-                  <strong>{vehicle.manufacturer} {vehicle.model}</strong>
-                  <small>{vehicle.vin}</small>
-                </span>
-                <span className="right-stack">
-                  <strong>{formatCurrency(vehicle.askingPrice)}</strong>
-                  <small>{formatNumber(vehicle.mileageKm)} km</small>
-                </span>
-              </button>
-            ))}
-          </div>
+          <strong>{filteredVehicles.length}</strong>
+        </div>
+        <div className="table-wrap inventory-table">
+          <table>
+            <thead>
+              <tr>
+                <th>{t("common.status")}</th>
+                <th>{t("intake.vehicle")}</th>
+                <th>{t("intake.vin")}</th>
+                <th>{t("intake.owner")}</th>
+                <th>{t("intake.year")}</th>
+                <th>{t("intake.mileage")}</th>
+                <th>{t("intake.askingPrice")}</th>
+                <th>{t("common.edit")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredVehicles.map((vehicle) => {
+                const vehicleRecords = serviceRecords.filter((record) => record.vehicleId === vehicle.id);
+                const status = vehicleStatus(vehicle, vehicleRecords);
+                return (
+                  <tr
+                    className={selectedVehicle?.id === vehicle.id ? "active" : ""}
+                    key={vehicle.id}
+                    onClick={() => onSelectVehicle(vehicle.id)}
+                  >
+                    <td data-label={t("common.status")}>
+                      <span className={`status-badge ${status.tone}`}>{t(status.labelKey)}</span>
+                    </td>
+                    <td data-label={t("intake.vehicle")}>
+                      <strong>{vehicleName(vehicle)}</strong>
+                      <span>{vehicle.fuelType} · {vehicle.transmission}</span>
+                    </td>
+                    <td data-label={t("intake.vin")}>{vehicle.vin}</td>
+                    <td data-label={t("intake.owner")}>{ownerName(vehicle, t("intake.dealerStock"))}</td>
+                    <td data-label={t("intake.year")}>{vehicle.modelYear}</td>
+                    <td data-label={t("intake.mileage")}>{formatNumber(vehicle.mileageKm)} km</td>
+                    <td data-label={t("intake.askingPrice")}>{formatCurrency(vehicle.askingPrice)}</td>
+                    <td data-label={t("common.edit")}>
+                      <button
+                        className="button secondary compact-button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onSelectVehicle(vehicle.id);
+                          setSheetMode("edit-vehicle");
+                        }}
+                        type="button"
+                      >
+                        <Edit3 size={15} />
+                        {t("common.edit")}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {selectedVehicle ? (
+        <VehicleDetail
+          vehicle={selectedVehicle}
+          serviceRecords={selectedRecords}
+          onEdit={() => setSheetMode("edit-vehicle")}
+          onLogService={() => setSheetMode("log-service")}
+        />
+      ) : (
+        <section className="panel empty-detail">
+          <strong>{t("intake.noVehicleTitle")}</strong>
+          <span>{t("intake.noVehicleText")}</span>
         </section>
+      )}
 
-        <section className="detail-column">
-          {selectedVehicle && (
-            <VehicleDetail
-              vehicle={selectedVehicle}
-              serviceRecords={serviceRecords.filter((record) => record.vehicleId === selectedVehicle.id)}
-              onEdit={() => setMode("edit")}
-              onCreateServiceRecord={onCreateServiceRecord}
-            />
-          )}
+      <Sheet
+        open={sheetMode === "create-vehicle" || sheetMode === "edit-vehicle"}
+        title={sheetMode === "edit-vehicle" ? t("intake.editTitle") : t("intake.addTitle")}
+        subtitle={sheetMode === "edit-vehicle" ? selectedVehicle?.vin ?? "Selected vehicle" : t("intake.sheetSubtitle")}
+        onClose={() => setSheetMode(null)}
+      >
+        <VehicleForm
+          key={`${sheetMode}-${selectedVehicle?.id ?? "new"}`}
+          mode={sheetMode === "edit-vehicle" ? "edit" : "create"}
+          vehicle={sheetMode === "edit-vehicle" ? selectedVehicle : null}
+          onSubmit={async (payload, id) => {
+            await onSaveVehicle(payload, id);
+            setSheetMode(null);
+          }}
+        />
+      </Sheet>
 
-          <VehicleForm
-            key={`${mode}-${selectedVehicle?.id ?? "new"}`}
-            mode={mode}
-            vehicle={mode === "edit" ? selectedVehicle : null}
-            onSubmit={onSaveVehicle}
+      {selectedVehicle && (
+        <Sheet
+          open={sheetMode === "log-service"}
+          title={t("intake.logService")}
+          subtitle={vehicleName(selectedVehicle)}
+          onClose={() => setSheetMode(null)}
+        >
+          <ServiceForm
+            key={selectedVehicle.id}
+            vehicle={selectedVehicle}
+            onCreate={async (payload) => {
+              await onCreateServiceRecord(payload);
+              setSheetMode(null);
+            }}
           />
-        </section>
-      </div>
+        </Sheet>
+      )}
     </section>
   );
 }
@@ -134,34 +250,80 @@ function VehicleDetail({
   vehicle,
   serviceRecords,
   onEdit,
-  onCreateServiceRecord
+  onLogService
 }: {
   vehicle: Vehicle;
   serviceRecords: ServiceRecord[];
   onEdit: () => void;
-  onCreateServiceRecord: (record: ServiceRecordPayload) => Promise<void>;
+  onLogService: () => void;
 }) {
+  const { t } = useI18n();
+  const status = vehicleStatus(vehicle, serviceRecords);
+
   return (
-    <section className="panel">
-      <div className="panel-header">
+    <section className="panel vehicle-detail-card">
+      <div className="vehicle-detail-header">
         <div>
-          <h2>{vehicle.manufacturer} {vehicle.model}</h2>
+          <span className={`status-badge ${status.tone}`}>{t(status.labelKey)}</span>
+          <h2>{vehicleName(vehicle)}</h2>
           <p>{vehicle.vin}</p>
         </div>
         <button className="button secondary" onClick={onEdit} type="button">
           <Edit3 size={16} />
-          Edit
+          {t("common.edit")}
         </button>
       </div>
-      <div className="detail-grid">
-        <Info label="Year" value={String(vehicle.modelYear)} />
-        <Info label="Mileage" value={`${formatNumber(vehicle.mileageKm)} km`} />
-        <Info label="Fuel" value={vehicle.fuelType} />
-        <Info label="Transmission" value={vehicle.transmission} />
-        <Info label="Registered" value={formatDate(vehicle.firstRegistrationDate)} />
-        <Info label="Asking price" value={formatCurrency(vehicle.askingPrice)} />
+
+      <div className="intake-stat-grid">
+        <Info label={t("intake.year")} value={String(vehicle.modelYear)} />
+        <Info label={t("intake.mileage")} value={`${formatNumber(vehicle.mileageKm)} km`} />
+        <Info label={t("intake.fuel")} value={vehicle.fuelType} />
+        <Info label={t("intake.transmission")} value={vehicle.transmission} />
+        <Info label={t("intake.registered")} value={formatDate(vehicle.firstRegistrationDate)} />
+        <Info label={t("intake.askingPrice")} value={formatCurrency(vehicle.askingPrice)} />
       </div>
-      <ServiceHistory key={vehicle.id} vehicle={vehicle} records={serviceRecords} onCreate={onCreateServiceRecord} />
+
+      <section className="service-table-section">
+        <div className="section-title with-action">
+          <span>
+            <Wrench size={16} />
+            <h3>{t("intake.serviceHistory")}</h3>
+          </span>
+          <button className="button secondary" onClick={onLogService} type="button">
+            <Plus size={16} />
+            {t("intake.logService")}
+          </button>
+        </div>
+        <div className="table-wrap service-history-table">
+          <table>
+            <thead>
+              <tr>
+                <th>{t("common.date")}</th>
+                <th>{t("intake.mileage")}</th>
+                <th>{t("common.description")}</th>
+                <th>{t("common.workshop")}</th>
+                <th>{t("common.cost")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {serviceRecords.map((record) => (
+                <tr key={record.id}>
+                  <td data-label={t("common.date")}>{formatDate(record.serviceDate)}</td>
+                  <td data-label={t("intake.mileage")}>{formatNumber(record.mileageKm)} km</td>
+                  <td data-label={t("common.description")}>{record.description}</td>
+                  <td data-label={t("common.workshop")}>{record.performedBy ?? "n/a"}</td>
+                  <td data-label={t("common.cost")}>{formatCurrency(record.cost)}</td>
+                </tr>
+              ))}
+              {serviceRecords.length === 0 && (
+                <tr>
+                  <td colSpan={5}>{t("intake.noService")}</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </section>
   );
 }
@@ -175,6 +337,41 @@ function Info({ label, value }: { label: string; value: string }) {
   );
 }
 
+function Sheet({
+  open,
+  title,
+  subtitle,
+  onClose,
+  children
+}: {
+  open: boolean;
+  title: string;
+  subtitle?: string;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
+  const { t } = useI18n();
+  if (!open) return null;
+
+  return (
+    <div className="sheet-layer" role="presentation">
+      <button className="sheet-backdrop" aria-label={t("common.close")} onClick={onClose} type="button" />
+      <aside aria-modal="true" className="sheet-panel" role="dialog">
+        <header className="sheet-header">
+          <div>
+            <h2>{title}</h2>
+            {subtitle && <p>{subtitle}</p>}
+          </div>
+          <button className="icon-button" onClick={onClose} title={t("common.close")} type="button">
+            <X size={16} />
+          </button>
+        </header>
+        {children}
+      </aside>
+    </div>
+  );
+}
+
 function VehicleForm({
   mode,
   vehicle,
@@ -184,6 +381,7 @@ function VehicleForm({
   vehicle: Vehicle | null;
   onSubmit: (vehicle: VehiclePayload, id?: number) => Promise<void>;
 }) {
+  const { t } = useI18n();
   const [form, setForm] = useState<VehiclePayload>(
     vehicle
       ? {
@@ -201,58 +399,66 @@ function VehicleForm({
       : emptyVehicle
   );
   const [saving, setSaving] = useState(false);
+  const decodedVehicle = decodeVehicleSeed(form.vin);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
     try {
       await onSubmit(form, mode === "edit" ? vehicle?.id : undefined);
-      if (mode === "create") {
-        setForm(emptyVehicle);
-      }
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <section className="panel">
-      <div className="panel-header">
-        <div>
-          <h2>{mode === "edit" ? "Edit vehicle" : "Add vehicle"}</h2>
-          <p>{mode === "edit" ? vehicle?.vin : "New inventory record"}</p>
+    <form className="sheet-form form-grid" onSubmit={(event) => void submit(event)}>
+      <TextField label={t("intake.vin")} value={form.vin} onChange={(vin) => setForm({ ...form, vin })} maxLength={17} />
+      <div className="vin-helper">
+        <div className="state-line">
+          {decodedVehicle
+            ? t("intake.decodeVinHint", {
+                manufacturer: decodedVehicle.manufacturer ?? "",
+                model: decodedVehicle.model ?? ""
+              })
+            : t("intake.decodeVinUnavailable")}
         </div>
+        <button
+          className="button secondary"
+          disabled={!decodedVehicle}
+          onClick={() => decodedVehicle && setForm({ ...form, vin: form.vin.toUpperCase(), ...decodedVehicle })}
+          type="button"
+        >
+          <Wand2 size={16} />
+          {t("intake.decodeVin")}
+        </button>
       </div>
-      <form className="form-grid" onSubmit={(event) => void submit(event)}>
-        <TextField label="VIN" value={form.vin} onChange={(vin) => setForm({ ...form, vin })} maxLength={17} />
-        <TextField label="Manufacturer" value={form.manufacturer} onChange={(manufacturer) => setForm({ ...form, manufacturer })} />
-        <TextField label="Model" value={form.model} onChange={(model) => setForm({ ...form, model })} />
-        <NumberField label="Model year" value={form.modelYear} onChange={(modelYear) => setForm({ ...form, modelYear })} />
-        <NumberField label="Mileage km" value={form.mileageKm} onChange={(mileageKm) => setForm({ ...form, mileageKm })} />
-        <TextField label="Fuel type" value={form.fuelType} onChange={(fuelType) => setForm({ ...form, fuelType })} />
-        <TextField label="Transmission" value={form.transmission} onChange={(transmission) => setForm({ ...form, transmission })} />
-        <DateField label="First registration" value={form.firstRegistrationDate ?? ""} onChange={(firstRegistrationDate) => setForm({ ...form, firstRegistrationDate })} />
-        <NumberField label="Asking price" value={form.askingPrice ?? 0} onChange={(askingPrice) => setForm({ ...form, askingPrice })} />
-        <div className="form-actions">
-          <button className="button primary" disabled={saving} type="submit">
-            <Save size={16} />
-            {saving ? "Saving" : "Save"}
-          </button>
-        </div>
-      </form>
-    </section>
+      <TextField label={t("intake.manufacturer")} value={form.manufacturer} onChange={(manufacturer) => setForm({ ...form, manufacturer })} />
+      <TextField label={t("intake.model")} value={form.model} onChange={(model) => setForm({ ...form, model })} />
+      <NumberField label={t("intake.year")} value={form.modelYear} onChange={(modelYear) => setForm({ ...form, modelYear })} />
+      <NumberField label={t("intake.mileage")} value={form.mileageKm} onChange={(mileageKm) => setForm({ ...form, mileageKm })} />
+      <TextField label={t("intake.fuel")} value={form.fuelType} onChange={(fuelType) => setForm({ ...form, fuelType })} />
+      <TextField label={t("intake.transmission")} value={form.transmission} onChange={(transmission) => setForm({ ...form, transmission })} />
+      <DateField label={t("intake.registered")} value={form.firstRegistrationDate ?? ""} onChange={(firstRegistrationDate) => setForm({ ...form, firstRegistrationDate })} />
+      <NumberField label={t("intake.askingPrice")} value={form.askingPrice ?? 0} onChange={(askingPrice) => setForm({ ...form, askingPrice })} />
+      <div className="form-actions">
+        <button className="button primary" disabled={saving} type="submit">
+          <Save size={16} />
+          {saving ? t("common.saving") : t("common.save")}
+        </button>
+      </div>
+    </form>
   );
 }
 
-function ServiceHistory({
+function ServiceForm({
   vehicle,
-  records,
   onCreate
 }: {
   vehicle: Vehicle;
-  records: ServiceRecord[];
   onCreate: (record: ServiceRecordPayload) => Promise<void>;
 }) {
+  const { t } = useI18n();
   const [form, setForm] = useState<ServiceRecordPayload>({
     vehicleId: vehicle.id,
     serviceDate: todayIsoDate(),
@@ -268,53 +474,25 @@ function ServiceHistory({
     setSaving(true);
     try {
       await onCreate({ ...form, vehicleId: vehicle.id });
-      setForm({
-        vehicleId: vehicle.id,
-        serviceDate: todayIsoDate(),
-        mileageKm: vehicle.mileageKm,
-        description: "",
-        performedBy: "",
-        cost: null
-      });
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <div className="service-section">
-      <div className="section-title">
-        <Wrench size={16} />
-        <h3>Service history</h3>
-      </div>
-      <div className="service-list">
-        {records.map((record) => (
-          <div className="service-row" key={record.id}>
-            <span>
-              <strong>{formatDate(record.serviceDate)}</strong>
-              <small>{record.description}</small>
-            </span>
-            <span className="right-stack">
-              <strong>{formatNumber(record.mileageKm)} km</strong>
-              <small>{formatCurrency(record.cost)}</small>
-            </span>
-          </div>
-        ))}
-        {records.length === 0 && <div className="state-line">No service records</div>}
-      </div>
-
-      <form className="service-form" onSubmit={(event) => void submit(event)}>
-        <DateField label="Date" value={form.serviceDate} onChange={(serviceDate) => setForm({ ...form, serviceDate })} />
-        <NumberField label="Mileage" value={form.mileageKm} onChange={(mileageKm) => setForm({ ...form, mileageKm })} />
-        <TextField label="Description" value={form.description} onChange={(description) => setForm({ ...form, description })} />
-        <TextField label="Workshop" value={form.performedBy ?? ""} onChange={(performedBy) => setForm({ ...form, performedBy })} />
-        <NumberField label="Cost" value={form.cost ?? 0} onChange={(cost) => setForm({ ...form, cost })} />
-        <button className="button secondary" disabled={saving} type="submit">
-          <Plus size={16} />
-          Add
+    <form className="sheet-form form-grid" onSubmit={(event) => void submit(event)}>
+      <DateField label={t("common.date")} value={form.serviceDate} onChange={(serviceDate) => setForm({ ...form, serviceDate })} />
+      <NumberField label={t("intake.mileage")} value={form.mileageKm} onChange={(mileageKm) => setForm({ ...form, mileageKm })} />
+      <TextField label={t("common.description")} value={form.description} onChange={(description) => setForm({ ...form, description })} />
+      <TextField label={t("common.workshop")} value={form.performedBy ?? ""} onChange={(performedBy) => setForm({ ...form, performedBy })} />
+      <NumberField label={t("common.cost")} value={form.cost ?? 0} onChange={(cost) => setForm({ ...form, cost })} />
+      <div className="form-actions">
+        <button className="button primary" disabled={saving} type="submit">
+          <CalendarClock size={16} />
+          {saving ? t("common.logging") : t("intake.logService")}
         </button>
-      </form>
-    </div>
+      </div>
+    </form>
   );
 }
 

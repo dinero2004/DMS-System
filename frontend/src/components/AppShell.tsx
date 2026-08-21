@@ -4,10 +4,11 @@ import {
   ClipboardList,
   Gauge,
   LayoutDashboard,
-  Menu,
+  Route,
   Wrench
 } from "lucide-react";
 import type React from "react";
+import { useI18n, type Locale } from "../i18n";
 import type { PageKey } from "../pages/pageTypes";
 
 type AppShellProps = {
@@ -16,14 +17,18 @@ type AppShellProps = {
   children: React.ReactNode;
 };
 
-const navItems: Array<{ key: PageKey; label: string; icon: React.ComponentType<{ size?: number }> }> = [
-  { key: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { key: "vehicles", label: "Vehicles", icon: Car },
-  { key: "valuation", label: "Valuation", icon: Gauge },
-  { key: "protocols", label: "Protocols", icon: ClipboardList }
+const navItems: Array<{ key: PageKey; labelKey: string; icon: React.ComponentType<{ size?: number }> }> = [
+  { key: "dashboard", labelKey: "nav.dashboard", icon: LayoutDashboard },
+  { key: "vehicles", labelKey: "nav.vehicles", icon: Car },
+  { key: "valuation", labelKey: "nav.valuation", icon: Gauge },
+  { key: "operations", labelKey: "nav.operations", icon: Route },
+  { key: "protocols", labelKey: "nav.protocols", icon: ClipboardList }
 ];
 
 export function AppShell({ activePage, onNavigate, children }: AppShellProps) {
+  const { locale, setLocale, t } = useI18n();
+  const activeItem = navItems.find((item) => item.key === activePage);
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -32,8 +37,8 @@ export function AppShell({ activePage, onNavigate, children }: AppShellProps) {
             <Wrench size={20} />
           </div>
           <div>
-            <div className="brand-name">DMS Valuation</div>
-            <div className="brand-subtitle">MVP backend console</div>
+            <div className="brand-name">{t("app.brand")}</div>
+            <div className="brand-subtitle">{t("app.subtitle")}</div>
           </div>
         </div>
 
@@ -48,7 +53,7 @@ export function AppShell({ activePage, onNavigate, children }: AppShellProps) {
                 type="button"
               >
                 <Icon size={18} />
-                <span>{item.label}</span>
+                <span>{t(item.labelKey)}</span>
               </button>
             );
           })}
@@ -57,16 +62,23 @@ export function AppShell({ activePage, onNavigate, children }: AppShellProps) {
 
       <main className="workspace">
         <header className="topbar">
-          <button className="icon-button mobile-menu" title="Menu" type="button">
-            <Menu size={18} />
-          </button>
           <div>
-            <div className="eyebrow">Dealer Management System</div>
-            <h1>{navItems.find((item) => item.key === activePage)?.label ?? "Dashboard"}</h1>
+            <div className="eyebrow">{t("app.system")}</div>
+            <h1>{activeItem ? t(activeItem.labelKey) : t("nav.dashboard")}</h1>
           </div>
-          <div className="api-pill">
-            <BarChart3 size={16} />
-            <span>localhost:8080</span>
+          <div className="topbar-actions">
+            <label className="language-select">
+              <span>{t("app.language")}</span>
+              <select value={locale} onChange={(event) => setLocale(event.target.value as Locale)}>
+                <option value="en">EN</option>
+                <option value="de">DE</option>
+                <option value="fr">FR</option>
+              </select>
+            </label>
+            <div className="api-pill">
+              <BarChart3 size={16} />
+              <span>localhost:8080</span>
+            </div>
           </div>
         </header>
         {children}

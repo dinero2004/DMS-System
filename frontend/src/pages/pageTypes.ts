@@ -1,1 +1,1 @@
-export type PageKey = "dashboard" | "vehicles" | "valuation" | "protocols";
+export type PageKey = "dashboard" | "vehicles" | "valuation" | "operations" | "protocols";

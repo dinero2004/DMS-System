@@ -1,4 +1,6 @@
 import type {
+  Customer,
+  CustomerPayload,
   ManufacturerProtocol,
   ManufacturerProtocolPayload,
   MarketReference,
@@ -35,6 +37,12 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  listCustomers: () => request<Customer[]>("/api/customers"),
+  createCustomer: (payload: CustomerPayload) =>
+    request<Customer>("/api/customers", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }),
   listVehicles: () => request<Vehicle[]>("/api/vehicles"),
   getVehicle: (id: number) => request<Vehicle>(`/api/vehicles/${id}`),
   createVehicle: (payload: VehiclePayload) =>

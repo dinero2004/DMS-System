@@ -1,4 +1,4 @@
-import { Activity, Car, ClipboardList, Gauge, Wrench } from "lucide-react";
+import { Activity, Car, ClipboardList, Gauge, Route, Wrench } from "lucide-react";
 import type React from "react";
 import type { ManufacturerProtocol, ServiceRecord, Vehicle } from "../types/domain";
 import { formatCurrency, formatDate, formatNumber } from "../utils";
@@ -9,6 +9,7 @@ type DashboardPageProps = {
   protocols: ManufacturerProtocol[];
   onOpenVehicles: () => void;
   onOpenValuation: () => void;
+  onOpenOperations: () => void;
 };
 
 export function DashboardPage({
@@ -16,7 +17,8 @@ export function DashboardPage({
   serviceRecords,
   protocols,
   onOpenVehicles,
-  onOpenValuation
+  onOpenValuation,
+  onOpenOperations
 }: DashboardPageProps) {
   const averageAskingPrice =
     vehicles.length === 0
@@ -32,6 +34,18 @@ export function DashboardPage({
         <Metric icon={ClipboardList} label="Protocols" value={formatNumber(protocols.length)} />
         <Metric icon={Gauge} label="Avg asking price" value={formatCurrency(averageAskingPrice)} />
       </div>
+
+      <section className="decision-banner">
+        <div>
+          <span>Expanded DMS scope</span>
+          <h2>ValuPilot now runs the dealership through decisions, not departments.</h2>
+          <p>Customers, vehicles, workshop evidence, sales offers, finance documents and handover checks are grouped around readiness and valuation confidence.</p>
+        </div>
+        <button className="button primary" onClick={onOpenOperations} type="button">
+          <Route size={16} />
+          Open deal flow
+        </button>
+      </section>
 
       <div className="split-layout">
         <section className="panel">
